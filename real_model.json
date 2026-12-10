@@ -1,0 +1,163 @@
+{
+  "version": "1.0",
+  "algorithm": "KMeans",
+  "seed": 2372,
+  "k": 4,
+  "features": [
+    "log1p_in_state_tuition",
+    "log1p_out_of_state_tuition",
+    "level_1",
+    "level_2",
+    "level_3",
+    "ownership_1",
+    "ownership_2",
+    "ownership_3"
+  ],
+  "catalog_sha256": "754b9065b2cce4c1c3cbbd5299801557730f3478ab8f950a75d288ee8829c326",
+  "provider": "IPEDS",
+  "institution_release": "IPEDS HD2024",
+  "field_release": "IPEDS C2024_A",
+  "tuition_year": "2023-24",
+  "catalog_count": 5912,
+  "complete_count": 3426,
+  "excluded_count": 2486,
+  "train_count": 2740,
+  "test_count": 686,
+  "mean": [
+    9.270490334962524,
+    9.65180007853876
+  ],
+  "scale": [
+    1.13969443834919,
+    0.8341575390617749
+  ],
+  "centers": [
+    [
+      1.0632124107806462,
+      1.000754309547602,
+      0.9704069050554855,
+      0.02342786683107395,
+      0.006165228113440238,
+      0.004932182490750836,
+      0.9654747225647395,
+      0.029593094944513246
+    ],
+    [
+      -1.0977942580615445,
+      -0.9826487698815759,
+      0.18279569892472824,
+      0.8091397849462335,
+      0.008064516129032312,
+      0.9690860215053747,
+      0.028225806451613378,
+      0.0026881720430115413
+    ],
+    [
+      -0.010981862694816056,
+      -0.028990851648292154,
+      0.8179508890770537,
+      0.15918712955122888,
+      0.02286198137171879,
+      0.4411515664690939,
+      0.29381879762912677,
+      0.26502963590177986
+    ],
+    [
+      -8.134189325684984,
+      -11.570716113642868,
+      0.75,
+      0.25,
+      0.0,
+      0.25,
+      0.75,
+      0.0
+    ]
+  ],
+  "test_silhouette": 0.394929,
+  "test_davies_bouldin": 0.82619,
+  "test_cluster_counts": {
+    "1": 181,
+    "2": 206,
+    "3": 297,
+    "4": 2
+  },
+  "coverage_by_level": {
+    "1": {
+      "total": 2770,
+      "complete": 2366
+    },
+    "2": {
+      "total": 1484,
+      "complete": 1013
+    },
+    "3": {
+      "total": 1658,
+      "complete": 47
+    }
+  },
+  "clusters": [
+    {
+      "cluster": 1,
+      "train_count": 809,
+      "median_tuition_in": 35878.0,
+      "median_tuition_out": 35950.0,
+      "levels": {
+        "1": 785,
+        "2": 19,
+        "3": 5
+      },
+      "ownership": {
+        "2": 782,
+        "3": 23,
+        "1": 4
+      }
+    },
+    {
+      "cluster": 2,
+      "train_count": 744,
+      "median_tuition_in": 3562.0,
+      "median_tuition_out": 7504.0,
+      "levels": {
+        "1": 136,
+        "2": 602,
+        "3": 6
+      },
+      "ownership": {
+        "1": 721,
+        "2": 21,
+        "3": 2
+      }
+    },
+    {
+      "cluster": 3,
+      "train_count": 1183,
+      "median_tuition_in": 11160.0,
+      "median_tuition_out": 15000.0,
+      "levels": {
+        "3": 27,
+        "2": 188,
+        "1": 968
+      },
+      "ownership": {
+        "3": 314,
+        "2": 348,
+        "1": 521
+      }
+    },
+    {
+      "cluster": 4,
+      "train_count": 4,
+      "median_tuition_in": 0.0,
+      "median_tuition_out": 0.0,
+      "levels": {
+        "1": 3,
+        "2": 1
+      },
+      "ownership": {
+        "2": 3,
+        "1": 1
+      }
+    }
+  ],
+  "holdout_inference_agreement": 1.0
+}
