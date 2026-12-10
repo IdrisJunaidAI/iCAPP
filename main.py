@@ -10,7 +10,7 @@ lines = (ROOT / 'data.js').read_text().splitlines()
 DATA = json.loads(lines[0].removeprefix('const DATA=').removesuffix(';'))
 MODEL = json.loads(lines[1].removeprefix('const MODEL=').removesuffix(';'))
 INSTITUTIONS = json.loads((ROOT / 'institutions.json').read_text())
-app = FastAPI(title='iCAPP | Intelligent College Application', version='1.7.0')
+app = FastAPI(title='iCAPP | Intelligent College Application', version='1.8.0')
 
 class Profile(BaseModel):
     model_config = ConfigDict(extra='forbid', allow_inf_nan=False)
@@ -225,3 +225,41 @@ RESOURCE_GUIDE = [
 @app.get('/api/advisor/resources')
 def advisor_resources(topic:Literal['all','funding','transfer','nursing','program']='all'):
     return {'method':'curated evidence retrieval and checklist, not generative AI','results':[r for r in RESOURCE_GUIDE if topic=='all' or r['topic']==topic],'warning':'Verify official sources. No eligibility, transfer-credit, funding or admission decision is made.'}
+
+from grounded_advisor import retrieve, extractive, generate, generation_available, authorize_generation, reserve_call, WARNING
+from import_scorecard import STATES
+from fastapi import Header
+
+class AdvisorQuestion(BaseModel):
+    model_config=ConfigDict(extra='forbid',allow_inf_nan=False)
+    question: str=Field(min_length=3,max_length=500)
+    subject: str=Field(default='',max_length=100)
+    state: str=Field(default='',max_length=2)
+    credential: str=Field(default='',max_length=2)
+    budget: float|None=Field(default=None,ge=0,le=1000000)
+    residency: Literal['in','out']='in'
+    anchor_id: str=Field(default='',pattern=r'^\d{0,12}$')
+    generate: bool=False
+
+@app.get('/api/advisor/status')
+def grounded_status():
+    return {'retrieval_ready':CATALOG is not None and PROGRAM_INDEX is not None,'similarity_ready':REAL_MODEL is not None,'generation_enabled':generation_available(),'default_mode':'evidence_retrieval','privacy':'Do not enter identifying or sensitive information. Optional generation sends question and selected public evidence to the configured model provider.'}
+
+@app.post('/api/advisor/ask')
+def grounded_ask(p:AdvisorQuestion,x_advisor_token:str=Header(default='',max_length=256)):
+    p=p.model_copy(update={'state':p.state.upper()})
+    if not p.question.strip() or (p.state and p.state not in STATES) or (p.credential and p.credential not in AWARDS):
+        raise HTTPException(422,'Invalid question, state or credential')
+    if p.generate and not authorize_generation(x_advisor_token):
+        raise HTTPException(403,'Optional generation is disabled or access token is invalid.')
+    evidence,notes=retrieve(p,CATALOG,PROGRAM_INDEX,REAL_MODEL,RESOURCE_GUIDE)
+    answer=extractive(evidence,notes)
+    if p.generate and evidence:
+        if not reserve_call():raise HTTPException(429,'Generation quota reached; use evidence retrieval instead.')
+        try:
+            answer['claims']=generate(p.question,evidence,notes)
+            answer['mode']='llm_rag'
+        except Exception:
+            log.warning('Optional advisor generation unavailable; returned original evidence instead.')
+            answer['mode']='evidence_retrieval_fallback'
+    return {**answer,'evidence':evidence,'warning':WARNING,'human_review_required':True}
