@@ -39,5 +39,17 @@ class ApplicationTests(unittest.TestCase):
     def test_real_directory_search(self):
         self.assertEqual(len(self.client.get('/api/institutions', params={'q':'Houston'}).json()['results']), 3)
         self.assertEqual(self.client.get('/api/institutions', params={'q':'nonexistent'}).json()['results'], [])
+    def test_real_cost_comparison(self):
+        r = self.client.post('/api/compare-costs', json={'budget':12000,'residency':'resident'})
+        self.assertEqual(r.status_code, 200)
+        rows = r.json()['results']
+        self.assertEqual(len(rows), 5)
+        self.assertEqual(rows[0]['minimum'], 2541)
+        self.assertEqual(next(x for x in rows if 'Austin' in x['name'])['status'], 'range_overlaps_budget')
+        self.assertEqual(next(x for x in rows if 'Rice' in x['name'])['status'], 'above_budget_before_aid')
+    def test_cost_residency(self):
+        rows = self.client.post('/api/compare-costs', json={'budget':10000,'residency':'out_of_district'}).json()['results']
+        self.assertEqual(rows[0]['minimum'], 5421)
+        self.assertEqual(self.client.post('/api/compare-costs', json={'budget':-1,'residency':'resident'}).status_code,422)
 if __name__ == '__main__':
     unittest.main()
