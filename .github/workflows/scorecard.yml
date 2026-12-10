@@ -31,7 +31,7 @@ jobs:
           with open('scorecard_catalog.json') as f:
               d=validate(json.load(f))
           s=d['institutions']
-          summary=f"Validated {len(s)} institutions; {sum(bool(x['nursing']) for x in s)} nursing-related institutions; {len({x['state'] for x in s}) jurisdictions. Releases: {d['institution_release']} / {d['field_release']}"
+          summary = 'Validated {} institutions; {} nursing-related institutions; {} jurisdictions. Releases: {} / {}'.format(len(s), sum(bool(x['nursing']) for x in s), len(set(x['state'] for x in s)), d['institution_release'], d['field_release'])
           print(summary)
           with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:
               f.write(summary+'\n')
@@ -44,4 +44,6 @@ jobs:
           git add scorecard_catalog.json
           if git diff --cached --quiet; then exit 0; fi
           git commit -m "data: refresh validated public Scorecard snapshot"
+          git fetch origin main
+          git rebase origin/main
           git push origin HEAD:main
