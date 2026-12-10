@@ -10,7 +10,7 @@ lines = (ROOT / 'data.js').read_text().splitlines()
 DATA = json.loads(lines[0].removeprefix('const DATA=').removesuffix(';'))
 MODEL = json.loads(lines[1].removeprefix('const MODEL=').removesuffix(';'))
 INSTITUTIONS = json.loads((ROOT / 'institutions.json').read_text())
-app = FastAPI(title='iCAPP | Intelligent College Application', version='1.6.0')
+app = FastAPI(title='iCAPP | Intelligent College Application', version='1.7.0')
 
 class Profile(BaseModel):
     model_config = ConfigDict(extra='forbid', allow_inf_nan=False)
@@ -190,3 +190,38 @@ def real_similar(id: str = Query(...,pattern=r'^\d{1,12}$'), state: str = Query(
         raise HTTPException(404,'Institution not found')
     except ValueError as exc:
         raise HTTPException(422,str(exc))
+
+from program_intelligence import AWARDS, search as search_programs
+PROGRAM_INDEX = None
+try:
+    if CATALOG:
+        idx=json.loads((ROOT/'program_index.json').read_text(encoding='utf-8'))
+        if idx['archive_sha256']==CATALOG.get('field_sha256'):
+            PROGRAM_INDEX=idx
+except (OSError,ValueError,KeyError):
+    log.info('Academic program index not yet available')
+
+@app.get('/api/programs/status')
+def program_status():
+    return {'ready':PROGRAM_INDEX is not None,'records':PROGRAM_INDEX['records'] if PROGRAM_INDEX else 0,'fields':len(PROGRAM_INDEX['groups']) if PROGRAM_INDEX else 0,'institutions':PROGRAM_INDEX['institution_count'] if PROGRAM_INDEX else 0,'release':PROGRAM_INDEX['release'] if PROGRAM_INDEX else None}
+
+@app.get('/api/programs/search')
+def program_search(q:str=Query(...,min_length=1,max_length=100),state:str=Query('',max_length=2),credential:str=Query('',max_length=2),page:int=Query(1,ge=1,le=10000),limit:int=Query(25,ge=1,le=100)):
+    if not PROGRAM_INDEX or not CATALOG:raise HTTPException(503,'Program index not yet available.')
+    if credential and credential not in AWARDS:raise HTTPException(422,'Invalid award level')
+    return search_programs(PROGRAM_INDEX,CATALOG,q,state.upper(),credential,page,limit)
+
+RESOURCE_GUIDE = [
+    {'topic':'funding','name':'Federal Student Aid FAFSA','url':'https://studentaid.gov/h/apply-for-aid/fafsa','action':'Review FAFSA instructions and confirm your school and award-year requirements.'},
+    {'topic':'funding','name':'Federal Student Aid scholarship guidance','url':'https://studentaid.gov/articles/scholarship-tips/','action':'Research scholarship requirements and deadlines directly; do not assume eligibility.'},
+    {'topic':'transfer','name':'Federal Student Aid transfer resources','url':'https://studentaid.gov/resources/transfer-students','action':'Request an official credit evaluation from the receiving institution; update aid information as applicable.'},
+    {'topic':'nursing','name':'ACEN program directory','url':'https://www.acenursing.org/search-programs','action':'Verify accreditation of the exact nursing program and campus.'},
+    {'topic':'nursing','name':'CCNE program directory','url':'https://www.aacnnursing.org/ccne-accreditation/current-accreditation-services/accredited-programs','action':'Check accreditation where applicable.'},
+    {'topic':'nursing','name':'NCSBN nursing regulatory resources','url':'https://www.ncsbn.org/','action':'Confirm state board approval and licensure requirements in the intended state.'},
+    {'topic':'nursing','name':'HRSA Nurse Corps Scholarship','url':'https://bhw.hrsa.gov/programs/nurse-corps/scholarship','action':'Check current eligibility, application cycle and service obligation before considering the program.'},
+    {'topic':'program','name':'NCES College Navigator','url':'https://nces.ed.gov/collegenavigator/','action':'Verify institution details and contact admissions for current requirements and deadlines.'},
+    {'topic':'program','name':'NCES CIP taxonomy','url':'https://nces.ed.gov/ipeds/cipcode/Default.aspx?y=56','action':'Look up exact instructional program definitions.'},
+]
+@app.get('/api/advisor/resources')
+def advisor_resources(topic:Literal['all','funding','transfer','nursing','program']='all'):
+    return {'method':'curated evidence retrieval and checklist, not generative AI','results':[r for r in RESOURCE_GUIDE if topic=='all' or r['topic']==topic],'warning':'Verify official sources. No eligibility, transfer-credit, funding or admission decision is made.'}
