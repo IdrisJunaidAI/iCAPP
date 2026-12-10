@@ -1,0 +1,57 @@
+name: Train and test real institutional intelligence
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - scorecard_catalog.json
+      - real_ml.py
+      - train_real.py
+      - main.py
+      - index.html
+      - test_real_ml.py
+      - .github/workflows/real_ml.yml
+permissions:
+  contents: write
+concurrency:
+  group: icapp-real-model
+  cancel-in-progress: false
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      ICAPP_DISABLE_AUTO_IMPORT: '1'
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt -r requirements-test.txt numpy==2.2.6 scikit-learn==1.6.1
+      - run: python train_real.py
+      - run: python -m unittest -v test_app test_scorecard test_real_ml
+      - name: Validate frontend JavaScript
+        run: |
+          python - <<'PY'
+          import re
+          from pathlib import Path
+          html=Path('index.html').read_text()
+          scripts=re.findall(r'<script>(.*?)</script>',html,re.S)
+          assert len(scripts)==1
+          Path('/tmp/icapp-inline.js').write_text(scripts[0])
+          PY
+          node --check /tmp/icapp-inline.js
+      - name: Publish fitted artifact without overwriting source
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add real_model.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "model: publish evaluated IPEDS clustering model"
+          git fetch origin main
+          git rebase origin/main
+          git push origin HEAD:main
