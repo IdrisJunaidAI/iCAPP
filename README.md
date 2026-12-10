@@ -4,7 +4,7 @@ ITAI 2372 | Artificial Intelligence Applications | Houston Community College | F
 
 iCAPP (Intelligent College Application) is an intelligent college application and student decision support platform designed to simplify the process of identifying educational opportunities and preparing college applications. This independent academic release includes nationwide IPEDS discovery, real institutional ML, a synthetic teaching demonstration and a curated Texas affordability directory. It is not a live admissions service.
 
-**Release 1.9.0 | Intelligence for Your Academic Future**
+**Release 2.0.0 | Intelligence for Your Academic Future**
 
 Repository: https://github.com/IdrisJunaidAI/iCAPP
 
@@ -247,3 +247,12 @@ Local storage is scoped to the browser origin and profile. It survives reloads a
 Business workflow: Inputs (student intent and official evidence) → Process (retrieve data, validate source and model versions) → Decision (compare/accept/reject or request clarification) → Action (record human choice, reason, evidence and revision) → Outcome (reviewable shortlist and local quality evidence). Human verification and final authority remain essential. This is deterministic governance software around the existing machine learning and optional LLM, not a new trained AI model.
 
 Validation: test_governance.py, test_workspace.js, browser_smoke.py and .github/workflows/governance.yml. The earlier Version 1.8 browser test passed at https://github.com/IdrisJunaidAI/iCAPP/actions/runs/48667975088 . No change to Render configuration or paid database is required.
+
+
+## Version 2.0: Integrated student experience
+iCAPP 2.0 introduces a responsive dashboard, grouped navigation, mobile drawer, light/dark theme, guided subject/state/credential/budget preferences, direct real-college saving and a unified My Workspace. Start with Guided Journey; explore matching programs, browse colleges or prefill a grounded advisor question. Program search does not use budget as an eligibility filter; college search uses historical tuition. Real college and program decisions require source acknowledgement. My Workspace displays accepted/saved colleges and program reviews, preparation tasks and evidence export. Existing synthetic classroom modules remain in the Research Lab and are visibly distinguished. Preferences themselves are not persisted; saved decisions and theme persist locally. No registration, account, database or paid model is required.
+
+Five-stage workflow: Inputs (subject and preferences) → Process (validate and retrieve federal data) → Decision (compare options; learned clustering where appropriate, ordinary filtering elsewhere) → Action (inspect official evidence, save or reject) → Outcome (human-reviewed plan and preparation checklist). See MODEL_CARD.md for consolidated intended use, metrics, limitations and risk controls. Version 1.9 browser validation passed: https://github.com/IdrisJunaidAI/iCAPP/actions/runs/48669582207 . The 2.0 release retains the same data/model artifacts and uses browser/local API testing; no global UX benchmark or accessibility certification is claimed.
+
+### Demonstration
+Open the deployed app, choose Start my journey, enter registered nursing, Texas and associate degree, explore matching programs, acknowledge historical evidence and add one to the review checklist. Return to Guided Journey and browse colleges, acknowledge source verification and save a college. Open My Workspace to view both selections, complete an illustrative preparation task, export evidence and inspect Quality and Governance. Show the Real ML Intelligence metrics separately to explain Data, Model, Metric, Human. Use the optional advisor in evidence mode; live LLM generation is disabled. Clear your local workspace after a shared-device demonstration.
