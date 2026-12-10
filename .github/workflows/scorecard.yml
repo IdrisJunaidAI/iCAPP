@@ -1,0 +1,47 @@
+name: Validate and snapshot public College Scorecard
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - import_scorecard.py
+      - test_scorecard.py
+      - .github/workflows/scorecard.yml
+permissions:
+  contents: write
+concurrency:
+  group: icapp-scorecard-snapshot
+  cancel-in-progress: false
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest -v test_scorecard
+      - run: python import_scorecard.py
+      - name: Verify catalog and publish summary
+        run: |
+          python - <<'PY'
+          import json, os
+          from import_scorecard import validate
+          with open('scorecard_catalog.json') as f:
+              d=validate(json.load(f))
+          s=d['institutions']
+          summary=f"Validated {len(s)} institutions; {sum(bool(x['nursing']) for x in s)} nursing-related institutions; {len({x['state'] for x in s}) jurisdictions. Releases: {d['institution_release']} / {d['field_release']}"
+          print(summary)
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:
+              f.write(summary+'\n')
+          PY
+      - name: Commit validated public data snapshot
+        if: github.ref == 'refs/heads/main'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add scorecard_catalog.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "data: refresh validated public Scorecard snapshot"
+          git push origin HEAD:main
