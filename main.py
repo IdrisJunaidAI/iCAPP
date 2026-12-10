@@ -10,7 +10,7 @@ lines = (ROOT / 'data.js').read_text().splitlines()
 DATA = json.loads(lines[0].removeprefix('const DATA=').removesuffix(';'))
 MODEL = json.loads(lines[1].removeprefix('const MODEL=').removesuffix(';'))
 INSTITUTIONS = json.loads((ROOT / 'institutions.json').read_text())
-app = FastAPI(title='iCAPP | Intelligent College Application', version='1.4.0')
+app = FastAPI(title='iCAPP | Intelligent College Application', version='1.5.0')
 
 class Profile(BaseModel):
     model_config = ConfigDict(extra='forbid', allow_inf_nan=False)
@@ -72,3 +72,40 @@ def compare_costs(p: CostProfile):
         status = 'within_budget' if high <= p.budget else 'above_budget_before_aid' if low > p.budget else 'range_overlaps_budget'
         results.append(dict(name=school['name'], city=school['city'], minimum=low, maximum=high, status=status, source=cost['source'], year=cost['year'], basis=cost['basis'], admissions=school['url'], residency_basis=key))
     return {'method':'deterministic budget comparison, not machine learning or eligibility','results':sorted(results,key=lambda s:s['maximum']), 'warning':'Published academic charges before aid; verify residency, program, fees and personal net price. No school is excluded.'}
+
+from fastapi import Query
+CATALOG_PATH = ROOT / 'scorecard_catalog.json'
+CATALOG = json.loads(CATALOG_PATH.read_text()) if CATALOG_PATH.exists() else None
+
+@app.get('/api/national/status')
+def national_status():
+    return {'ready': CATALOG is not None, 'count':len(CATALOG['institutions']) if CATALOG else 0,
+            'nursing_count':sum(bool(s['nursing']) for s in CATALOG['institutions']) if CATALOG else 0,
+            'source':'https://collegescorecard.ed.gov/data/'}
+
+@app.get('/api/national/search')
+def national_search(q: str = Query('',max_length=120), state: str = Query('',max_length=2),
+                    category: Literal['all','associate','bachelor','nursing']='all',
+                    budget: float | None = Query(None,ge=0,le=1000000),
+                    residency: Literal['in','out']='in',
+                    page: int = Query(1,ge=1,le=10000), limit: int = Query(25,ge=1,le=100)):
+    if not CATALOG:
+        raise HTTPException(503,'National catalog not imported. Use the existing Texas directory.')
+    q=q.strip().casefold()
+    key='tuition_in' if residency=='in' else 'tuition_out'
+    matches=[]
+    for s in CATALOG['institutions']:
+        if state and s['state']!=state.upper(): continue
+        if q and q not in (s['name']+' '+s['city']).casefold(): continue
+        if category=='associate' and s['predominant']!='2': continue
+        if category=='bachelor' and s['predominant']!='3': continue
+        if category=='nursing' and not s['nursing']: continue
+        tuition=s[key]
+        status='not_requested' if budget is None else 'unknown' if tuition is None else 'within_published_budget' if tuition<=budget else 'above_before_aid'
+        matches.append({**s,'budget_status':status})
+    if budget is not None:
+        order={'within_published_budget':0,'above_before_aid':1,'unknown':2}
+        matches.sort(key=lambda s:(order[s['budget_status']],s[key] if s[key] is not None else float('inf'),s['name']))
+    start=(page-1)*limit
+    return {'total':len(matches),'page':page,'limit':limit,'results':matches[start:start+limit],
+            'warning':'Historical federal tuition, not individual net price. Nursing awards do not establish current approval or accreditation.'}
