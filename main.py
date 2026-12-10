@@ -128,7 +128,7 @@ def national_status():
             'field_release':catalog['field_release'] if catalog else None,
             'institution_sha256':catalog.get('institution_sha256') if catalog else None,
             'field_sha256':catalog.get('field_sha256') if catalog else None,
-            'source':'https://collegescorecard.ed.gov/data/'}
+            'provider':catalog.get('provider','College Scorecard') if catalog else None, 'tuition_year':catalog.get('tuition_year') if catalog else None, 'source':catalog['source'] if catalog else 'https://collegescorecard.ed.gov/data/'}
 
 @app.get('/api/national/search')
 def national_search(q: str = Query('',max_length=120), state: str = Query('',max_length=2),
@@ -145,8 +145,8 @@ def national_search(q: str = Query('',max_length=120), state: str = Query('',max
     for s in CATALOG['institutions']:
         if state and s['state']!=state.upper(): continue
         if q and q not in (s['name']+' '+s['city']).casefold(): continue
-        if category=='associate' and s['predominant']!='2': continue
-        if category=='bachelor' and s['predominant']!='3': continue
+        if category=='associate' and (s.get('level')!='2' if s.get('level') is not None else s['predominant']!='2'): continue
+        if category=='bachelor' and (s.get('level')!='1' if s.get('level') is not None else s['predominant']!='3'): continue
         if category=='nursing' and not s['nursing']: continue
         tuition=s[key]
         status='not_requested' if budget is None else 'unknown' if tuition is None else 'within_published_budget' if tuition<=budget else 'above_before_aid'
@@ -156,4 +156,4 @@ def national_search(q: str = Query('',max_length=120), state: str = Query('',max
         matches.sort(key=lambda s:(order[s['budget_status']],s[key] if s[key] is not None else float('inf'),s['name']))
     start=(page-1)*limit
     return {'total':len(matches),'page':page,'limit':limit,'results':matches[start:start+limit],
-            'institution_release':CATALOG['institution_release'],'field_release':CATALOG['field_release'],'warning':'Historical federal tuition, not individual net price. Nursing awards do not establish current approval or accreditation.'}
+            'provider':CATALOG.get('provider','College Scorecard'),'tuition_year':CATALOG.get('tuition_year'),'institution_release':CATALOG['institution_release'],'field_release':CATALOG['field_release'],'warning':'Historical federal tuition, not individual net price. Nursing awards do not establish current approval or accreditation.'}
