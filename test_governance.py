@@ -30,4 +30,24 @@ class GovernanceTests(unittest.TestCase):
         r=TestClient(app).get('/workspace.js')
         self.assertEqual(r.status_code,200)
         self.assertIn('ICAPPWorkspace',r.text)
+    def test_compare_program_evidence(self):
+        c=TestClient(app)
+        ids=[s['id'] for s in CATALOG['institutions'] if s['state']=='TX' and s['nursing']][:2]
+        p=c.get('/api/national/compare',params={'ids':','.join(ids),'subject':'registered nursing','credential':'3','budget':5000}).json()
+        self.assertEqual([s['id'] for s in p['results']],ids)
+        for s in p['results']:
+            self.assertTrue(all(x['cip']=='513801' and x['credential']=='3' for x in s['program_matches']))
+            self.assertIn('budget_status',s)
+            self.assertIn('source',s)
+    def test_compare_validation(self):
+        c=TestClient(app)
+        for ids in ('1,1','1,2,3,4,5','bad'):
+            self.assertEqual(c.get('/api/national/compare',params={'ids':ids}).status_code,422)
+        self.assertEqual(c.get('/api/national/compare',params={'ids':'999999999999'}).status_code,404)
+    def test_compare_missing_and_zero(self):
+        c=TestClient(app)
+        missing=next(s for s in CATALOG['institutions'] if s['tuition_in'] is None)
+        zero=next(s for s in CATALOG['institutions'] if s['tuition_in']==0)
+        p=c.get('/api/national/compare',params={'ids':missing['id']+','+zero['id'],'budget':1000}).json()
+        self.assertEqual([s['budget_status'] for s in p['results']],['unknown','verify_zero'])
 if __name__=='__main__':unittest.main()
