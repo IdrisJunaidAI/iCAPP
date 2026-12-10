@@ -9,7 +9,8 @@ ROOT = Path(__file__).resolve().parent
 lines = (ROOT / 'data.js').read_text().splitlines()
 DATA = json.loads(lines[0].removeprefix('const DATA=').removesuffix(';'))
 MODEL = json.loads(lines[1].removeprefix('const MODEL=').removesuffix(';'))
-app = FastAPI(title='iCAPP | Intelligent College Application', version='1.2.0')
+INSTITUTIONS = json.loads((ROOT / 'institutions.json').read_text())
+app = FastAPI(title='iCAPP | Intelligent College Application', version='1.3.0')
 
 class Profile(BaseModel):
     model_config = ConfigDict(extra='forbid', allow_inf_nan=False)
@@ -30,7 +31,7 @@ def data_js():
 
 @app.get('/health')
 def health():
-    return {'status':'ok','institutions':len(DATA),'model':'KMeans','data_mode':'synthetic'}
+    return {'status':'ok','institutions':len(DATA),'model':'KMeans','data_mode':'synthetic','verified_directory_count':len(INSTITUTIONS)}
 
 @app.get('/api/model')
 def model():
@@ -50,3 +51,8 @@ def recommend(p: Profile):
         components=[30*max(0,1-s['cost']/p.budget) if p.budget else 0,30*int(p.state in ('Anywhere',s['state'])),20*(1 if not p.size else max(0,1-abs(s['size']-p.size)/max(p.size,s['size']))),20*s['grad']]
         results.append({**s,'cluster':cluster,'failures':failures,'components':components,'score':int(sum(components)+0.5)})
     return {'data_mode':'synthetic','results':sorted(results,key=lambda s:(len(s['failures']),-s['score'],s['id']))}
+
+@app.get('/api/institutions')
+def institutions(q: str = ''):
+    query = q.strip().casefold()
+    return {'data_mode':'official_source_directory','results':[s for s in INSTITUTIONS if not query or query in ' '.join([s['name'],s['city'],s['type']]).casefold()], 'warning':'Discovery only. Unknown tuition, GPA, deadlines and programs are not eligibility decisions.'}
