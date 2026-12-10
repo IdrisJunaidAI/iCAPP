@@ -63,7 +63,7 @@ def generation_available():
     return bool(os.getenv('OPENAI_API_KEY') and os.getenv('ICAPP_LLM_MODEL') and os.getenv('ICAPP_ADVISOR_ACCESS_TOKEN'))
 def authorize_generation(token):
     secret=os.getenv('ICAPP_ADVISOR_ACCESS_TOKEN','')
-    return generation_available() and bool(token) and hmac.compare_digest(token,secret)
+    return generation_available() and bool(token) and hmac.compare_digest(token.encode(),secret.encode())
 def reserve_call():
     with LOCK:
         now=time.monotonic()
