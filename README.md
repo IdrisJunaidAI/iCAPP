@@ -2,9 +2,9 @@
 
 ITAI 2372 | Artificial Intelligence Applications | Houston Community College | Fall 2026
 
-iCAPP (Intelligent College Application) is an intelligent college application and student decision support platform designed to simplify the process of identifying educational opportunities and preparing college applications. This independent academic release includes a synthetic ML demonstration and a separate curated directory of five real Texas institutions. It is not a live admissions service.
+iCAPP (Intelligent College Application) is an intelligent college application and student decision support platform designed to simplify the process of identifying educational opportunities and preparing college applications. This independent academic release includes nationwide IPEDS discovery, real institutional ML, a synthetic teaching demonstration and a curated Texas affordability directory. It is not a live admissions service.
 
-**Release 1.5.1 | Intelligence for Your Academic Future**
+**Release 1.6.0 | Intelligence for Your Academic Future**
 
 Repository: https://github.com/IdrisJunaidAI/iCAPP
 
@@ -122,7 +122,7 @@ Change GPA, budget and major; verify scores and explanations update through the 
 
 Prof. Yuexin Mao, ITAI 2372, HCC, Fall 2026. Module 1: How Work Happens and Where AI Fits In (workflow and Data, Model, Metric, Human). Session 2: From Data to Decision (five stages, task versus paradigm). Module 3: Healthcare (prioritization and human authority). Module 4: Finance (thresholds, error costs and explainability). Module 5: Manufacturing (monitoring and anomaly awareness). Module 6: Retail and Supply Chain (recommendation and generation). Module 7: Transportation (optimization and reward learning). Only Modules 1 through 7 were available. Course concepts guide design; course documents are not model training data. No claim is made that every technique is implemented.
 
-Future numerical institutional sources: https://collegescorecard.ed.gov/ and https://nces.ed.gov/ipeds/; verify current programs, admissions and deadlines with official institutions. These are references for future integration, not ingested data.
+Federal institutional sources: https://collegescorecard.ed.gov/ and https://nces.ed.gov/ipeds/; verify current programs, admissions and deadlines with official institutions. IPEDS is integrated in the national catalog; College Scorecard remains an alternative source.
 
 ## Release limitations
 
@@ -142,8 +142,44 @@ The official College Scorecard institution and field-of-study bulk releases date
 
 The national snapshot is generated and can be committed by the GitHub Actions snapshot workflow. Render loads a validated snapshot at startup when present; otherwise it imports automatically. Version 1.5.1 automatically attempts the public import at application startup on Render without blocking the health endpoint. The existing build command (`pip install -r requirements.txt`) and start command need no changes. A failed import preserves Texas discovery and synthetic ML. Subsequent national requests can retry after a 15-minute cooldown; only one import runs per process. GET /api/national/status reports the import state, actual validated counts, coverage, release dates and archive SHA-256 fingerprints; GET /api/national/search responds 503 until ready. The importer tries the November/October 2026 release pair, June 2026 pair, then the May/April 2025 pair listed on data.gov. If all Scorecard sources fail, the importer uses the independently published NCES IPEDS institutional directory and completions files (2025, then 2024); historical 2023–24 tuition is optional. Actual selected sources and vintages are reported. ZIP responses, CSV schema, 51 jurisdictions, at least 1,000 institutions and at least 100 nursing-related institutions are required before publishing a snapshot. Render free storage is ephemeral, so a restart may require a new import. The manual CLI is optional. Set ICAPP_DISABLE_AUTO_IMPORT=1 for offline tests. Snapshot sources: https://collegescorecard.ed.gov/data/ . Tuition is historical institution-level data, not personal net price or program charges.
 
-Business workflow: Inputs (state, pathway, budget) → Process (validate, join and filter public data) → Decision (deterministic budget comparison; no admission classification) → Action (show sourced options and review checkbox) → Outcome (student/advisor checks current program and chooses next action). Human review is required for nursing board approval, accreditation, transfer credits, financial aid, deadlines and application submission. No automated admission decision. This module is ordinary software; the synthetic K Means model is unchanged. National import and live deployment must be validated before coverage or real ML training is claimed.
+Business workflow: Inputs (state, pathway, budget) → Process (validate, join and filter public data) → Decision (deterministic budget comparison; no admission classification) → Action (show sourced options and review checkbox) → Outcome (student/advisor checks current program and chooses next action). Human review is required for nursing board approval, accreditation, transfer credits, financial aid, deadlines and application submission. No automated admission decision. This module is ordinary software; the synthetic K Means model is unchanged. National catalog import and deployment were validated; the separate real model is documented below.
 
 ### Official IPEDS fallback and snapshot automation
 
 The College Scorecard server returned HTTP 403 for each of the three attempted release pairs on GitHub Actions. The IPEDS 2025 archive attempt returned HTTP 404; the official 2024 IPEDS directory and completions import succeeded, reporting 5,912 institutions and 2,513 institutions with reported nursing-related awards, covering all 50 states and DC. Source: https://nces.ed.gov/ipeds/datacenter/DataFiles.aspx?gotoReportId=7&year=2024 . The IPEDS institutional level filter uses ICLEVEL (2 = at least two but less than four years, 1 = four years or above); it is not equivalent to Scorecard predominant degree. Nursing-related completions use the first four digits of six-digit CIP codes 5138 or 5139 with positive award counts, and AWLEVEL retains its IPEDS meaning. Historical tuition from IC2023_AY, when available, is tuition only, not mandatory fees or personal net price. Missing values are null. The national dataset is not a list of approved nursing programs; human verification of exact program, accreditation, board approval and current cost remains required. The snapshot workflow validates data and commits only successful output; a Git push never force-overwrites concurrent edits. The initial successful import did not commit because the subsequent summary step failed; that reporting step was revised.
+
+
+## Version 1.6: Real institutional machine learning
+
+The decision supported is **which institutions are comparable to an institution the student is considering**, not admission eligibility. K Means discovers institutional patterns; exact nearest-neighbor retrieval finds comparable institutions using the same feature representation. Human decisions remain authoritative.
+
+### Data, Model, Metric, Human
+
+| Component | Implementation |
+|---|---|
+| Data | 5,912 IPEDS HD2024/C2024_A institutions across 50 states and DC. Undergraduate historical tuition from IC2023_AY (2023–24). 3,426 records have both tuition values; 2,486 lack one or both. No fabricated enrollment, completion or tuition. |
+| Model | Eight features: log1p in-state and out-of-state tuition; three one-hot institutional level indicators and three one-hot ownership indicators. Standardize only numerical features using training statistics. Fixed four-cluster K Means (seed 2372, 20 initializations); exact Euclidean nearest neighbors, same-level filter by default. |
+| Metric | Stratified 80/20 institution-level split by level. Held-out silhouette and Davies-Bouldin; exported inference must reproduce scikit-learn labels on the holdout. See real_model.json and GET /api/real/model for measured values. Metrics do not measure student satisfaction, educational quality or admission accuracy. |
+| Human | Choose anchor and filters; review source; accept for further review, reject, or clear decisions. Review current costs, academic program, licensure eligibility and aid separately. No automated applications or admission decisions. |
+
+### Business workflow and responsibility
+```mermaid
+flowchart TD
+    S([Start]) --> I[Inputs: anchor institution and student preferences]
+    I --> P[Process: validate catalog fingerprint and available features]
+    P --> D{Required features available?}
+    D -->|No| X[Human: select another anchor or use unranked discovery]
+    X --> I
+    D -->|Yes| M[Decision support: K Means segment and nearest neighbors]
+    M --> A[Action: compare tuition differences and institutional characteristics]
+    A --> H{HITL: review source and decide}
+    H -->|Reject or revise| I
+    H -->|Accept for further review| O[Outcome: reviewed college options]
+    O --> E([End: student verifies and applies independently])
+```
+The software handles validation, feature transformation, fixed eligibility filters and display. AI handles learned cluster assignments; similarity retrieval uses distances rather than learned admission labels. Humans choose the anchor, interpret suitability, check institutional evidence and decide whether to pursue each option. Rejection and acceptance are browser session state, not a persistent audit log.
+
+### Reproduction and monitoring
+`python train_real.py` after installing scikit-learn 1.6.1 and numpy 2.2.6 builds real_model.json from scorecard_catalog.json. The separate GitHub Actions workflow tests and publishes the artifact. Runtime uses pure Python inference; the free Render configuration is unchanged. The model stores a canonical catalog SHA-256 and inference fails closed when the artifact and dataset mismatch. Model coverage is reported by institutional level; records lacking required features remain searchable but are excluded from comparison. Less-than-two-year institutions are especially underrepresented in the tuition subset. Retrain after data refresh. No continuous drift detection, demographic fairness assessment or outcome-label validation is claimed. An alternative source with a different schema is not silently treated as IPEDS.
+
+Endpoints: GET /api/real/model and GET /api/real/similar?id=UNITID (optional state, category, same_level, limit). Use Nationwide Discovery and select Find similar colleges. View Real ML Intelligence for metrics and HITL review. The original synthetic College Matching and Model Evaluation pages are teaching demonstrations, not real admissions predictions. Real ML covers historical tuition and institution sector, not rankings or probability of acceptance.
