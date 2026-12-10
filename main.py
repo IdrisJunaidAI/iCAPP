@@ -10,7 +10,7 @@ lines = (ROOT / 'data.js').read_text().splitlines()
 DATA = json.loads(lines[0].removeprefix('const DATA=').removesuffix(';'))
 MODEL = json.loads(lines[1].removeprefix('const MODEL=').removesuffix(';'))
 INSTITUTIONS = json.loads((ROOT / 'institutions.json').read_text())
-app = FastAPI(title='iCAPP | Intelligent College Application', version='1.5.1')
+app = FastAPI(title='iCAPP | Intelligent College Application', version='1.6.0')
 
 class Profile(BaseModel):
     model_config = ConfigDict(extra='forbid', allow_inf_nan=False)
@@ -157,3 +157,36 @@ def national_search(q: str = Query('',max_length=120), state: str = Query('',max
     start=(page-1)*limit
     return {'total':len(matches),'page':page,'limit':limit,'results':matches[start:start+limit],
             'provider':CATALOG.get('provider','College Scorecard'),'tuition_year':CATALOG.get('tuition_year'),'institution_release':CATALOG['institution_release'],'field_release':CATALOG['field_release'],'warning':'Historical federal tuition, not individual net price. Nursing awards do not establish current approval or accreditation.'}
+
+from real_ml import fingerprint, raw_features, vector, segment, similar
+REAL_MODEL_PATH = ROOT / 'real_model.json'
+REAL_MODEL = None
+if REAL_MODEL_PATH.exists() and CATALOG:
+    try:
+        candidate = json.loads(REAL_MODEL_PATH.read_text())
+        if candidate['catalog_sha256'] == fingerprint(CATALOG):
+            REAL_MODEL = candidate
+        else:
+            log.warning('Real ML model fingerprint does not match catalog; inference disabled.')
+    except Exception:
+        log.exception('Real ML artifact invalid; inference disabled.')
+
+@app.get('/api/real/model')
+def real_model_info():
+    if REAL_MODEL is None:
+        return {'ready':False,'reason':'A matching trained model artifact is not yet available. National discovery remains available.'}
+    return {'ready':True,**REAL_MODEL}
+
+@app.get('/api/real/similar')
+def real_similar(id: str = Query(...,pattern=r'^\d{1,12}$'), state: str = Query('',max_length=2),
+                 category: Literal['all','associate','bachelor','nursing']='all',
+                 same_level: bool = True, limit: int = Query(10,ge=1,le=50)):
+    if REAL_MODEL is None or CATALOG is None:
+        raise HTTPException(503,'Real ML artifact not available for this catalog.')
+    try:
+        return {**similar(CATALOG,REAL_MODEL,id,category,state.upper(),limit,same_level),
+                'tuition_year':REAL_MODEL['tuition_year'],'model_version':REAL_MODEL['version']}
+    except KeyError:
+        raise HTTPException(404,'Institution not found')
+    except ValueError as exc:
+        raise HTTPException(422,str(exc))
