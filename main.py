@@ -10,7 +10,7 @@ lines = (ROOT / 'data.js').read_text().splitlines()
 DATA = json.loads(lines[0].removeprefix('const DATA=').removesuffix(';'))
 MODEL = json.loads(lines[1].removeprefix('const MODEL=').removesuffix(';'))
 INSTITUTIONS = json.loads((ROOT / 'institutions.json').read_text())
-app = FastAPI(title='iCAPP | Intelligent College Application', version='1.9.0')
+app = FastAPI(title='iCAPP | Intelligent College Application', version='2.0.0')
 
 class Profile(BaseModel):
     model_config = ConfigDict(extra='forbid', allow_inf_nan=False)
@@ -278,3 +278,7 @@ def governance_quality():
 @app.get('/workspace.js',include_in_schema=False)
 def workspace_script():
     return FileResponse(ROOT/'workspace.js',media_type='application/javascript')
+
+@app.get('/design.css',include_in_schema=False)
+def design_styles():
+    return FileResponse(ROOT/'design.css',media_type='text/css')
