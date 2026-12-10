@@ -38,7 +38,21 @@ def resolve(question, explicit, previous=None):
     if re.search(r'\b(?:adn|bsn|msn)\b',low) and 'subject' not in found:found['subject']='registered nursing'
     if re.search(r'\b(?:accelerated|rn.to.bsn|online)\b',low):notes.append('Delivery format and exact accelerated or bridge pathways are not verified by historical awards.')
     budget=re.search(r'\b(?:under|below|within|up to|budget(?: of| is)?|less than|maximum)\s*\$?\s*(\d[\d,]*(?:\.\d{1,2})?)\s*(k\b)?',low)
-    if budget:
+    if budget and (not re.match(r'\s*(?:years?|months?|weeks?|credits?)\b',low[budget.end():]) or 'float(budget.group(1).replace(',',''))*(1000 if budget.group(2) else 1)
+        if 0<=val<=1000000:found['budget']=val
+        else:notes.append('Budget outside the supported range; enter a valid annual tuition budget.')
+    if re.search(r'\bout[ -]of[ -]state\b|\bnonresident\b',low):found['residency']='out'
+    elif re.search(r'\bin[ -]state\b',low):found['residency']='in'
+    if re.search(r'\b(?:any state|nationwide|all states|anywhere)\b',low):found['state']=''
+    if re.search(r'\b(?:any credential|any degree|all credentials)\b',low):found['credential']=''
+    if re.search(r'\b(?:no budget|any budget|ignore budget)\b',low):found['budget']=None
+    base={'subject':'','state':'','credential':'','budget':None,'residency':'in','anchor_id':''}
+    if previous:base.update(previous)
+    base.update(found)
+    # Explicit advanced fields win over inference or context.
+    base.update({k:v for k,v in explicit.items() if v is not None and v!=''})
+    return base,notes,found
+ in budget.group(0)):
         val=float(budget.group(1).replace(',',''))*(1000 if budget.group(2) else 1)
         if 0<=val<=1000000:found['budget']=val
         else:notes.append('Budget outside the supported range; enter a valid annual tuition budget.')
