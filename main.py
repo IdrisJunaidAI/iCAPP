@@ -10,7 +10,7 @@ lines = (ROOT / 'data.js').read_text().splitlines()
 DATA = json.loads(lines[0].removeprefix('const DATA=').removesuffix(';'))
 MODEL = json.loads(lines[1].removeprefix('const MODEL=').removesuffix(';'))
 INSTITUTIONS = json.loads((ROOT / 'institutions.json').read_text())
-app = FastAPI(title='iCAPP | Intelligent College Application', version='1.8.0')
+app = FastAPI(title='iCAPP | Intelligent College Application', version='1.9.0')
 
 class Profile(BaseModel):
     model_config = ConfigDict(extra='forbid', allow_inf_nan=False)
@@ -263,3 +263,18 @@ def grounded_ask(p:AdvisorQuestion,x_advisor_token:str=Header(default='',max_len
             log.warning('Optional advisor generation unavailable; returned original evidence instead.')
             answer['mode']='evidence_retrieval_fallback'
     return {**answer,'evidence':evidence,'warning':WARNING,'human_review_required':True}
+
+from governance import quality_snapshot
+from functools import lru_cache
+
+@lru_cache(maxsize=1)
+def _quality_for_release(catalog_identity,model_identity,index_identity):
+    return quality_snapshot(CATALOG,REAL_MODEL,PROGRAM_INDEX)
+
+@app.get('/api/governance/quality')
+def governance_quality():
+    return {'application_version':app.version,**_quality_for_release(id(CATALOG),id(REAL_MODEL),id(PROGRAM_INDEX))}
+
+@app.get('/workspace.js',include_in_schema=False)
+def workspace_script():
+    return FileResponse(ROOT/'workspace.js',media_type='application/javascript')
