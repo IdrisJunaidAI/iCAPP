@@ -4,7 +4,7 @@ ITAI 2372 | Artificial Intelligence Applications | Houston Community College | F
 
 iCAPP (Intelligent College Application) is an intelligent college application and student decision support platform designed to simplify the process of identifying educational opportunities and preparing college applications. This independent academic release includes nationwide IPEDS discovery, real institutional ML, a synthetic teaching demonstration and a curated Texas affordability directory. It is not a live admissions service.
 
-**Release 1.6.0 | Intelligence for Your Academic Future**
+**Release 1.7.0 | Intelligence for Your Academic Future**
 
 Repository: https://github.com/IdrisJunaidAI/iCAPP
 
@@ -198,3 +198,20 @@ Training workflow: https://github.com/IdrisJunaidAI/iCAPP/actions/runs/486657374
 Segment 4 is a small group of reported zero-tuition records (two holdout assignments). Investigate the source and current actual costs before interpreting these as free attendance. Segments are descriptive, not rankings. The observed tuition subset is heavily underrepresented for institutions under two years (47 of 1,658); discovery remains available for institutions excluded from ML. Similarity retrieval is not independently validated against human relevance labels.
 
 Browser smoke test: browser_smoke.py checks national search, anchor selection, model evidence, acceptance after source acknowledgement, rejection, clearing the decision and affordability rendering. The browser GitHub workflow is separate from training. The initial run could not install Chromium on the default Ubuntu 26.04 runner, so the workflow now uses Ubuntu 24.04. Inspect the Actions results for the actual test status.
+
+
+## Version 1.7: Academic program and knowledge intelligence
+
+The academic program index is derived from the same IPEDS C2024_A archive as the validated national catalog. SHA-256 equality is required before importing. The program index retains distinct institution, six-digit 2020 CIP and award-level combinations with positive first-major award counts (MAJORNUM=1); aggregate award levels and aggregate CIP codes are excluded to avoid double counting. NCES may impute missing responses. Records describe historical awards from July 2023 through June 2024, not current offerings or unique people. The separate program_index.json file leaves the national ML catalog fingerprint unchanged. Search supports any two-, four- or six-digit CIP code and a curated vocabulary of common subjects; exact titles are only provided for mapped codes, otherwise the broad family and exact code are shown. It is not a full semantic title index.
+
+Nursing filters use registered nursing CIP 51.3801, practical/vocational nursing 51.3901, nursing assistant 51.3902, or broad nursing-related groups 51.38 and 51.39. AWLEVEL 3 is associate, 5 bachelor, 7 master, 17–19 doctoral levels; 20 and 21 are distinct short certificates, and 2 and 4 are longer certificates. Exact ADN/BSN designation, RN-to-BSN, ABSN, clinical arrangements, board approval and accreditation must be verified with the institution. No guaranteed pathway or license eligibility is inferred.
+
+The Academic Advisor is a curated official-source retrieval module, not an LLM or RAG generator. It includes Federal Student Aid FAFSA and scholarship information, transfer planning resources, ACEN/CCNE/NCSBN, HRSA Nurse Corps Scholarship and NCES. It does not determine scholarship availability, eligibility, financial awards or transfer credit. Nurse Corps applicants must check current eligibility and service obligation. The program review checklist requires source acknowledgement before adding a program and can be cleared in-session; no persistent audit log.
+
+Workflow: Inputs (subject, geography, credential) → Process (validate source archive, join by UNITID, select positive first-major records) → Decision (rule-based search/filter, not ML) → Action (show evidence and source links, human acknowledgement) → Outcome (student/advisor verifies requirements and chooses further review). The existing trained K Means and nearest-neighbor module remains a separate AI application. No automated application.
+
+Endpoints: GET /api/programs/status; GET /api/programs/search?q=registered%20nursing&state=TX&credential=3; GET /api/advisor/resources?topic=nursing. Run python program_intelligence.py to reproduce the index. GitHub Actions imports, validates, tests and publishes the artifact; Render automatically deploys the resulting commit without configuration changes. If the index is missing or mismatched, program search fails closed while other modules remain available.
+
+Sources: https://nces.ed.gov/ipeds/datacenter/DataFiles.aspx?gotoReportId=7&year=2024 ; https://nces.ed.gov/ipeds/cipcode/Default.aspx?y=56 ; https://studentaid.gov/resources/transfer-students ; https://studentaid.gov/articles/scholarship-tips/ ; https://bhw.hrsa.gov/programs/nurse-corps/scholarship .
+
+The previous release browser acceptance smoke test completed successfully: https://github.com/IdrisJunaidAI/iCAPP/actions/runs/48665995581 . New program index and test results are recorded in the program workflow; production verification is separate.
