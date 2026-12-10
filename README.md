@@ -2,9 +2,9 @@
 
 ITAI 2372 | Artificial Intelligence Applications | Houston Community College | Fall 2026
 
-iCAPP (Intelligent College Application) is an intelligent college application and student decision support platform designed to simplify the process of identifying educational opportunities and preparing college applications. This independent academic release uses fictional institutions and hypothetical student profiles. It is not a live admissions service.
+iCAPP (Intelligent College Application) is an intelligent college application and student decision support platform designed to simplify the process of identifying educational opportunities and preparing college applications. This independent academic release includes a synthetic ML demonstration and a separate curated directory of five real Texas institutions. It is not a live admissions service.
 
-**Release 1.2.0 | Intelligence for Your Academic Future**
+**Release 1.3.0 | Intelligence for Your Academic Future**
 
 Repository: https://github.com/IdrisJunaidAI/iCAPP
 
@@ -122,8 +122,12 @@ Change GPA, budget and major; verify scores and explanations update through the 
 
 Prof. Yuexin Mao, ITAI 2372, HCC, Fall 2026. Module 1: How Work Happens and Where AI Fits In (workflow and Data, Model, Metric, Human). Session 2: From Data to Decision (five stages, task versus paradigm). Module 3: Healthcare (prioritization and human authority). Module 4: Finance (thresholds, error costs and explainability). Module 5: Manufacturing (monitoring and anomaly awareness). Module 6: Retail and Supply Chain (recommendation and generation). Module 7: Transportation (optimization and reward learning). Only Modules 1 through 7 were available. Course concepts guide design; course documents are not model training data. No claim is made that every technique is implemented.
 
-Future institutional sources: https://collegescorecard.ed.gov/ and https://nces.ed.gov/ipeds/; verify current programs, admissions and deadlines with official institutions. These are references for future integration, not ingested data.
+Future numerical institutional sources: https://collegescorecard.ed.gov/ and https://nces.ed.gov/ipeds/; verify current programs, admissions and deadlines with official institutions. These are references for future integration, not ingested data.
 
 ## Release limitations
 
 Academic demonstration with production-style HTTP serving, not a production-validated student advising product. Fictional data deliberately contains clusters; real world generalization is untested. Ranking weights are design assumptions, not learned preferences. No actual admissions, financial aid, transfer credit or scholarship decisions. No real student data, authentication, durable storage, LLM or external retrieval. Public deployment must be verified separately.
+
+## Version 1.3: Real College Discovery
+
+GET /api/institutions?q=Houston searches a curated directory in institutions.json by name, city or type. Official admissions links and guidance were reviewed on December 10, 2026. The real directory is separate from synthetic model training and ranking. Unknown tuition, GPA, programs and deadlines are stored as null, not invented. Students and advisors verify these with official sources before acting. The existing synthetic model and its metrics are unchanged. The business workflow for real discovery is Inputs (search preferences) → Process (filter sourced records) → Decision (human reviews relevance) → Action (open official admissions source) → Outcome (informed shortlist). Search is conventional software, not ML. No real institution ranking, live Scorecard ingestion or retraining is claimed. Hypothetical profile values are transmitted to the recommendation API and processed in memory; avoid identifying information. 
