@@ -10,7 +10,7 @@ lines = (ROOT / 'data.js').read_text().splitlines()
 DATA = json.loads(lines[0].removeprefix('const DATA=').removesuffix(';'))
 MODEL = json.loads(lines[1].removeprefix('const MODEL=').removesuffix(';'))
 INSTITUTIONS = json.loads((ROOT / 'institutions.json').read_text())
-app = FastAPI(title='iCAPP | Intelligent College Application', version='2.0.0')
+app = FastAPI(title='iCAPP | Intelligent College Application', version='2.1.0')
 
 class Profile(BaseModel):
     model_config = ConfigDict(extra='forbid', allow_inf_nan=False)
@@ -282,3 +282,37 @@ def workspace_script():
 @app.get('/design.css',include_in_schema=False)
 def design_styles():
     return FileResponse(ROOT/'design.css',media_type='text/css')
+
+from program_intelligence import select_codes
+
+@app.get('/api/national/compare')
+def compare_national(ids: str=Query(...,max_length=60),subject:str=Query('',max_length=100),
+                     credential:str=Query('',max_length=2),budget:float|None=Query(None,ge=0,le=1000000),
+                     residency:Literal['in','out']='in'):
+    import re
+    keys=ids.split(',')
+    if not 1<=len(keys)<=4 or len(set(keys))!=len(keys) or not all(re.fullmatch(r'\d{1,12}',k) for k in keys):
+        raise HTTPException(422,'Choose one to four distinct federal institution identifiers.')
+    if credential and credential not in AWARDS:
+        raise HTTPException(422,'Invalid credential.')
+    if not CATALOG:raise HTTPException(503,'National catalog unavailable.')
+    schools={s['id']:s for s in CATALOG['institutions']}
+    if any(k not in schools for k in keys):raise HTTPException(404,'An institution is not in the current catalog.')
+    selected={k:[] for k in keys}
+    if PROGRAM_INDEX and subject.strip():
+        for cip in select_codes(PROGRAM_INDEX,subject):
+            for uid,lev,n in PROGRAM_INDEX['groups'][cip]:
+                if uid in selected and (not credential or credential==lev):
+                    selected[uid].append({'cip':cip,'credential':lev,'label':AWARDS[lev],'awards':n})
+    rows=[]
+    for k in keys:
+        s=schools[k];cost=s.get('tuition_in' if residency=='in' else 'tuition_out')
+        status='not_requested' if budget is None else 'unknown' if cost is None else 'verify_zero' if cost==0 else 'within_historical_budget' if cost<=budget else 'above_before_aid'
+        matches=selected[k]
+        rows.append({**s,'budget_status':status,'model_eligible':raw_features(s) is not None,
+          'program_match_count':len(matches) if PROGRAM_INDEX and subject.strip() else None,
+          'program_matches':matches[:10],'matching_awards':sum(m['awards'] for m in matches) if PROGRAM_INDEX and subject.strip() else None})
+    return {'results':rows,'provider':CATALOG.get('provider'),'tuition_year':CATALOG.get('tuition_year'),
+            'program_release':PROGRAM_INDEX['release'] if PROGRAM_INDEX else None,'subject':subject.strip(),
+            'budget':budget,'residency':residency,'net_price_directory':'https://collegecost.ed.gov/net-price',
+            'warning':'Historical institution tuition, not total cost or personal net price. Award records are not current program availability, accreditation or licensure. No quality or admission ranking.'}
