@@ -45,4 +45,38 @@ class AdvisorTests(unittest.TestCase):
         with patch('main.generate') as g:
             self.assertEqual(self.ask().status_code,200)
             g.assert_not_called()
+    def test_chat_natural_preferences(self):
+        d=self.c.post('/api/advisor/chat',json={'question':'Find associate degrees in registered nursing in Texas under $5,000'}).json()
+        self.assertEqual(d['resolved_preferences']['subject'],'registered nursing')
+        self.assertEqual(d['resolved_preferences']['state'],'TX')
+        self.assertEqual(d['resolved_preferences']['credential'],'3')
+        self.assertEqual(d['resolved_preferences']['budget'],5000)
+        self.assertTrue(any(e['kind']=='program' and e['institution_id'] for e in d['evidence']))
+    def test_chat_followup(self):
+        previous={'subject':'registered nursing','state':'TX','credential':'3','budget':5000,'residency':'in'}
+        d=self.c.post('/api/advisor/chat',json={'question':'What about California under $10k?','previous':previous}).json()
+        self.assertEqual(d['resolved_preferences']['state'],'CA')
+        self.assertEqual(d['resolved_preferences']['budget'],10000)
+        self.assertEqual(d['resolved_preferences']['credential'],'3')
+        self.assertTrue(d['context_reused'])
+    def test_chat_ambiguous(self):
+        d=self.c.post('/api/advisor/chat',json={'question':'Compare nursing in Texas and California'}).json()
+        self.assertIn('Multiple states',d['answer'])
+        self.assertEqual(d['evidence'],[])
+    def test_chat_explicit_override(self):
+        d=self.c.post('/api/advisor/chat',json={'question':'Nursing in Texas','state':'FL','credential':'5'}).json()
+        self.assertEqual(d['resolved_preferences']['state'],'FL')
+        self.assertEqual(d['resolved_preferences']['credential'],'5')
+    def test_chat_duration_and_privacy(self):
+        d=self.c.post('/api/advisor/chat',json={'question':'Practical nursing certificate under 2 years'}).json()
+        self.assertIsNone(d['resolved_preferences']['budget'])
+        self.assertEqual(d['resolved_preferences']['subject'],'practical nursing')
+        self.assertEqual(self.c.post('/api/advisor/chat',json={'question':'Nursing','previous':{'state':'XX'}}).status_code,422)
+    def test_chat_zero_tuition_rank(self):
+        from program_intelligence import search
+        index={'release':'test','groups':{'513801':[['1','3',1],['2','3',1],['3','3',1]]}}
+        cat={'institutions':[{'id':str(i),'name':name,'state':'TX','city':'Test','source':'https://example.com','tuition_in':cost} for i,name,cost in [(1,'A',None),(2,'B',0),(3,'C',3000)]]}
+        r=search(index,cat,'registered nursing','TX','3',1,1,budget=5000)
+        self.assertEqual(r['total'],3)
+        self.assertEqual(r['results'][0]['id'],'3')
 if __name__=='__main__':unittest.main()
