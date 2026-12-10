@@ -31,5 +31,13 @@ class ApplicationTests(unittest.TestCase):
     def test_transfer_constraint(self):
         rows = self.client.post('/api/recommend', json={**self.profile, 'transfer':True}).json()['results']
         self.assertTrue(all(('Transfer unavailable' in x['failures']) == (not x['transfer']) for x in rows))
+    def test_real_directory(self):
+        payload = self.client.get('/api/institutions').json()
+        self.assertEqual(payload['data_mode'], 'official_source_directory')
+        self.assertEqual(len(payload['results']), 5)
+        self.assertTrue(all(x['url'].startswith('https://') and x['gpa'] is None and x['tuition'] is None for x in payload['results']))
+    def test_real_directory_search(self):
+        self.assertEqual(len(self.client.get('/api/institutions', params={'q':'Houston'}).json()['results']), 3)
+        self.assertEqual(self.client.get('/api/institutions', params={'q':'nonexistent'}).json()['results'], [])
 if __name__ == '__main__':
     unittest.main()
