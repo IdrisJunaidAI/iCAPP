@@ -1,0 +1,51 @@
+name: Import and validate academic program intelligence
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - program_intelligence.py
+      - test_programs.py
+      - scorecard_catalog.json
+      - .github/workflows/programs.yml
+permissions:
+  contents: write
+concurrency:
+  group: icapp-program-index
+  cancel-in-progress: false
+jobs:
+  index:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      ICAPP_DISABLE_AUTO_IMPORT: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt -r requirements-test.txt
+      - run: python program_intelligence.py
+      - run: python -m unittest -v test_programs test_app test_real_ml test_scorecard
+      - name: Validate frontend syntax
+        run: |
+          python - <<'PY'
+          import re
+          from pathlib import Path
+          scripts=re.findall(r'<script>(.*?)</script>',Path('index.html').read_text(),re.S)
+          assert len(scripts)==1
+          Path('/tmp/icapp-inline.js').write_text(scripts[0])
+          PY
+          node --check /tmp/icapp-inline.js
+      - name: Publish academic program data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add program_index.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "data: publish validated IPEDS academic program index"
+          git fetch origin main
+          git rebase origin/main
+          git push origin HEAD:main
