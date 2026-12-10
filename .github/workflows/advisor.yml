@@ -1,0 +1,33 @@
+name: Validate grounded advisor
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - grounded_advisor.py
+      - test_grounded_advisor.py
+      - .github/workflows/advisor.yml
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    env:
+      ICAPP_DISABLE_AUTO_IMPORT: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt -r requirements-test.txt
+      - run: python -m unittest -v test_grounded_advisor test_programs test_app test_real_ml test_scorecard
+      - name: Validate frontend
+        run: |
+          python - <<'PY'
+          import re
+          from pathlib import Path
+          scripts=re.findall(r'<script>(.*?)</script>',Path('index.html').read_text(),re.S)
+          assert len(scripts)==1
+          Path('/tmp/icapp-inline.js').write_text(scripts[0])
+          PY
+          node --check /tmp/icapp-inline.js
