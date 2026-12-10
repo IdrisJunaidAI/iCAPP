@@ -36,7 +36,7 @@ async function compareCosts(){
  if(!$('realBudget').value||!Number.isFinite(budget)||budget<0||budget>1000000){status.textContent='Enter a valid budget between 0 and 1,000,000.';return;}
  status.textContent='Loading comparison...';
  try{const response=await fetch('/api/compare-costs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({budget,residency:$('realResidency').value})});if(!response.ok)throw Error('Unavailable');const payload=await response.json();status.textContent=payload.warning;
- for(const s of payload.results){const card=document.createElement('div');card.className='result';const title=document.createElement('h3');title.textContent=s.name;const p=document.createElement('p');const money=x=>';p.textContent=money(s.minimum)+(s.minimum===s.maximum?'':' to '+money(s.maximum))+' · '+({within_budget:'Within published-charge budget',above_budget_before_aid:'Above budget before aid',range_overlaps_budget:'Published range overlaps budget'}[s.status]);const note=document.createElement('p');note.className='note';note.textContent=s.year+' · '+s.basis;const a=document.createElement('a');a.href=s.source;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Verify official cost source';const label=document.createElement('label');const check=document.createElement('input');check.type='checkbox';label.append(check,document.createTextNode(' I reviewed the source and will verify my individual costs with an advisor.'));card.append(title,p,note,a,label);target.append(card);}
+ for(const s of payload.results){const card=document.createElement('div');card.className='result';const title=document.createElement('h3');title.textContent=s.name;const p=document.createElement('p');const money=x=>String.fromCharCode(36)+x.toLocaleString();p.textContent=money(s.minimum)+(s.minimum===s.maximum?'':' to '+money(s.maximum))+' · '+({within_budget:'Within published-charge budget',above_budget_before_aid:'Above budget before aid',range_overlaps_budget:'Published range overlaps budget'}[s.status]);const note=document.createElement('p');note.className='note';note.textContent=s.year+' · '+s.basis;const a=document.createElement('a');a.href=s.source;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Verify official cost source';const label=document.createElement('label');const check=document.createElement('input');check.type='checkbox';label.append(check,document.createTextNode(' I reviewed the source and will verify my individual costs with an advisor.'));card.append(title,p,note,a,label);target.append(card);}
  }catch(e){status.textContent='Comparison unavailable. Retry.';}
 }
 $('compareCosts').addEventListener('click',compareCosts);
@@ -50,8 +50,7 @@ async function nationalSearch(){
  if($('natBudget').value!=='')params.set('budget',$('natBudget').value);
  try{const response=await fetch('/api/national/search?'+params);if(!response.ok){const error=await response.json();throw Error(typeof error.detail==='string'?error.detail:'Invalid search or budget.');}const data=await response.json();if(request!==natRequest)return;
  status.textContent=data.total.toLocaleString()+' matching institutions · page '+data.page+' · '+data.provider+' · '+data.institution_release+' / '+data.field_release+(data.tuition_year?' · Tuition '+data.tuition_year:'')+' · '+data.warning;
- for(const s of data.results){const card=document.createElement('div');card.className='result';const h=document.createElement('h3');h.textContent=s.name;const p=document.createElement('p');const money=x=>x==null?'Not reported':'
-+x.toLocaleString();p.textContent=s.city+', '+s.state+' · In-state '+money(s.tuition_in)+' · Out-of-state '+money(s.tuition_out);const n=document.createElement('p');n.className='note';n.textContent=(s.nursing.length?'Reported nursing field awards: '+s.nursing.map(x=>x.cip+' '+(x.credential_system||'Scorecard credential')+' '+x.credential).join(', '):'No nursing award record in this snapshot; absence is not proof of no program.')+' · '+s.budget_status.replaceAll('_',' ');const a=document.createElement('a');a.href=s.source;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Review federal institution source';const label=document.createElement('label');const box=document.createElement('input');box.type='checkbox';label.append(box,document.createTextNode(' I will verify the current program, costs and requirements before applying.'));card.append(h,p,n,a,label);const compare=document.createElement("button");compare.textContent="Find similar colleges";compare.disabled=s.tuition_in==null||s.tuition_out==null||!s.level||!s.ownership;compare.onclick=()=>selectMlAnchor(s.id);card.append(compare);target.append(card);}
+ for(const s of data.results){const card=document.createElement('div');card.className='result';const h=document.createElement('h3');h.textContent=s.name;const p=document.createElement('p');const money=x=>x==null?'Not reported':String.fromCharCode(36)+x.toLocaleString();p.textContent=s.city+', '+s.state+' · In-state '+money(s.tuition_in)+' · Out-of-state '+money(s.tuition_out);const n=document.createElement('p');n.className='note';n.textContent=(s.nursing.length?'Reported nursing field awards: '+s.nursing.map(x=>x.cip+' '+(x.credential_system||'Scorecard credential')+' '+x.credential).join(', '):'No nursing award record in this snapshot; absence is not proof of no program.')+' · '+s.budget_status.replaceAll('_',' ');const a=document.createElement('a');a.href=s.source;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Review federal institution source';const label=document.createElement('label');const box=document.createElement('input');box.type='checkbox';label.append(box,document.createTextNode(' I will verify the current program, costs and requirements before applying.'));card.append(h,p,n,a,label);const compare=document.createElement("button");compare.textContent="Find similar colleges";compare.disabled=s.tuition_in==null||s.tuition_out==null||!s.level||!s.ownership;compare.onclick=()=>selectMlAnchor(s.id);card.append(compare);target.append(card);}
  $('natPrev').disabled=natPage<=1;$('natNext').disabled=natPage*25>=data.total;
  }catch(e){if(request===natRequest)status.textContent=e.message;}
 }
@@ -60,38 +59,7 @@ $('natPrev').onclick=()=>{if(natPage>1){natPage--;nationalSearch()}};
 $('natNext').onclick=()=>{natPage++;nationalSearch()};
 
 const mlDecisions=new Map();
-const dollar=x=>x==null?'Not reported':'
-+x.toLocaleString();p.textContent=money(s.minimum)+(s.minimum===s.maximum?'':' to '+money(s.maximum))+' · '+({within_budget:'Within published-charge budget',above_budget_before_aid:'Above budget before aid',range_overlaps_budget:'Published range overlaps budget'}[s.status]);const note=document.createElement('p');note.className='note';note.textContent=s.year+' · '+s.basis;const a=document.createElement('a');a.href=s.source;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Verify official cost source';const label=document.createElement('label');const check=document.createElement('input');check.type='checkbox';label.append(check,document.createTextNode(' I reviewed the source and will verify my individual costs with an advisor.'));card.append(title,p,note,a,label);target.append(card);}
- }catch(e){status.textContent='Comparison unavailable. Retry.';}
-}
-$('compareCosts').addEventListener('click',compareCosts);
-compareCosts();
-
-let natPage=1,natRequest=0;
-async function nationalSearch(){
- const request=++natRequest, target=$('natResults'), status=$('natStatus');
- target.replaceChildren();status.textContent='Searching federal catalog...';$('natPrev').disabled=true;$('natNext').disabled=true;
- const params=new URLSearchParams({q:$('natQuery').value,state:$('natState').value.trim().toUpperCase(),category:$('natCategory').value,residency:$('natResidency').value,page:String(natPage),limit:'25'});
- if($('natBudget').value!=='')params.set('budget',$('natBudget').value);
- try{const response=await fetch('/api/national/search?'+params);if(!response.ok){const error=await response.json();throw Error(typeof error.detail==='string'?error.detail:'Invalid search or budget.');}const data=await response.json();if(request!==natRequest)return;
- status.textContent=data.total.toLocaleString()+' matching institutions · page '+data.page+' · '+data.provider+' · '+data.institution_release+' / '+data.field_release+(data.tuition_year?' · Tuition '+data.tuition_year:'')+' · '+data.warning;
- for(const s of data.results){const card=document.createElement('div');card.className='result';const h=document.createElement('h3');h.textContent=s.name;const p=document.createElement('p');const money=x=>x==null?'Not reported':';p.textContent=s.city+', '+s.state+' · In-state '+money(s.tuition_in)+' · Out-of-state '+money(s.tuition_out);const n=document.createElement('p');n.className='note';n.textContent=(s.nursing.length?'Reported nursing field awards: '+s.nursing.map(x=>x.cip+' '+(x.credential_system||'Scorecard credential')+' '+x.credential).join(', '):'No nursing award record in this snapshot; absence is not proof of no program.')+' · '+s.budget_status.replaceAll('_',' ');const a=document.createElement('a');a.href=s.source;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Review federal institution source';const label=document.createElement('label');const box=document.createElement('input');box.type='checkbox';label.append(box,document.createTextNode(' I will verify the current program, costs and requirements before applying.'));card.append(h,p,n,a,label);target.append(card);}
- $('natPrev').disabled=natPage<=1;$('natNext').disabled=natPage*25>=data.total;
- }catch(e){if(request===natRequest)status.textContent=e.message;}
-}
-$('natSearch').onclick=()=>{natPage=1;nationalSearch()};
-$('natPrev').onclick=()=>{if(natPage>1){natPage--;nationalSearch()}};
-$('natNext').onclick=()=>{natPage++;nationalSearch()};
-</script></html>
-+x.toLocaleString();p.textContent=s.city+', '+s.state+' · In-state '+money(s.tuition_in)+' · Out-of-state '+money(s.tuition_out);const n=document.createElement('p');n.className='note';n.textContent=(s.nursing.length?'Reported nursing field awards: '+s.nursing.map(x=>x.cip+' '+(x.credential_system||'Scorecard credential')+' '+x.credential).join(', '):'No nursing award record in this snapshot; absence is not proof of no program.')+' · '+s.budget_status.replaceAll('_',' ');const a=document.createElement('a');a.href=s.source;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Review federal institution source';const label=document.createElement('label');const box=document.createElement('input');box.type='checkbox';label.append(box,document.createTextNode(' I will verify the current program, costs and requirements before applying.'));card.append(h,p,n,a,label);target.append(card);}
- $('natPrev').disabled=natPage<=1;$('natNext').disabled=natPage*25>=data.total;
- }catch(e){if(request===natRequest)status.textContent=e.message;}
-}
-$('natSearch').onclick=()=>{natPage=1;nationalSearch()};
-$('natPrev').onclick=()=>{if(natPage>1){natPage--;nationalSearch()}};
-$('natNext').onclick=()=>{natPage++;nationalSearch()};
-</script></html>
-+Number(x).toLocaleString();
+const dollar=x=>x==null?'Not reported':String.fromCharCode(36)+Number(x).toLocaleString();
 function addText(parent,tag,value){const el=document.createElement(tag);el.textContent=value;parent.append(el);return el}
 async function refreshRealModel(){
  const target=$('realModelMetrics'),status=$('realModelStatus'),segments=$('realSegments');target.replaceChildren();segments.replaceChildren();
@@ -121,34 +89,4 @@ $('mlSearch').onclick=mlSearch;
 refreshRealModel();
 async function refreshNationalDashboard(){try{const r=await fetch('/api/national/status');const d=await r.json();if(d.ready){$('nationalCount').textContent=d.count.toLocaleString();$('nationalNursing').textContent=d.nursing_count.toLocaleString()}}catch(e){}}
 refreshNationalDashboard();
-</script></html>
-+x.toLocaleString();p.textContent=money(s.minimum)+(s.minimum===s.maximum?'':' to '+money(s.maximum))+' · '+({within_budget:'Within published-charge budget',above_budget_before_aid:'Above budget before aid',range_overlaps_budget:'Published range overlaps budget'}[s.status]);const note=document.createElement('p');note.className='note';note.textContent=s.year+' · '+s.basis;const a=document.createElement('a');a.href=s.source;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Verify official cost source';const label=document.createElement('label');const check=document.createElement('input');check.type='checkbox';label.append(check,document.createTextNode(' I reviewed the source and will verify my individual costs with an advisor.'));card.append(title,p,note,a,label);target.append(card);}
- }catch(e){status.textContent='Comparison unavailable. Retry.';}
-}
-$('compareCosts').addEventListener('click',compareCosts);
-compareCosts();
-
-let natPage=1,natRequest=0;
-async function nationalSearch(){
- const request=++natRequest, target=$('natResults'), status=$('natStatus');
- target.replaceChildren();status.textContent='Searching federal catalog...';$('natPrev').disabled=true;$('natNext').disabled=true;
- const params=new URLSearchParams({q:$('natQuery').value,state:$('natState').value.trim().toUpperCase(),category:$('natCategory').value,residency:$('natResidency').value,page:String(natPage),limit:'25'});
- if($('natBudget').value!=='')params.set('budget',$('natBudget').value);
- try{const response=await fetch('/api/national/search?'+params);if(!response.ok){const error=await response.json();throw Error(typeof error.detail==='string'?error.detail:'Invalid search or budget.');}const data=await response.json();if(request!==natRequest)return;
- status.textContent=data.total.toLocaleString()+' matching institutions · page '+data.page+' · '+data.provider+' · '+data.institution_release+' / '+data.field_release+(data.tuition_year?' · Tuition '+data.tuition_year:'')+' · '+data.warning;
- for(const s of data.results){const card=document.createElement('div');card.className='result';const h=document.createElement('h3');h.textContent=s.name;const p=document.createElement('p');const money=x=>x==null?'Not reported':';p.textContent=s.city+', '+s.state+' · In-state '+money(s.tuition_in)+' · Out-of-state '+money(s.tuition_out);const n=document.createElement('p');n.className='note';n.textContent=(s.nursing.length?'Reported nursing field awards: '+s.nursing.map(x=>x.cip+' '+(x.credential_system||'Scorecard credential')+' '+x.credential).join(', '):'No nursing award record in this snapshot; absence is not proof of no program.')+' · '+s.budget_status.replaceAll('_',' ');const a=document.createElement('a');a.href=s.source;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Review federal institution source';const label=document.createElement('label');const box=document.createElement('input');box.type='checkbox';label.append(box,document.createTextNode(' I will verify the current program, costs and requirements before applying.'));card.append(h,p,n,a,label);target.append(card);}
- $('natPrev').disabled=natPage<=1;$('natNext').disabled=natPage*25>=data.total;
- }catch(e){if(request===natRequest)status.textContent=e.message;}
-}
-$('natSearch').onclick=()=>{natPage=1;nationalSearch()};
-$('natPrev').onclick=()=>{if(natPage>1){natPage--;nationalSearch()}};
-$('natNext').onclick=()=>{natPage++;nationalSearch()};
-</script></html>
-+x.toLocaleString();p.textContent=s.city+', '+s.state+' · In-state '+money(s.tuition_in)+' · Out-of-state '+money(s.tuition_out);const n=document.createElement('p');n.className='note';n.textContent=(s.nursing.length?'Reported nursing field awards: '+s.nursing.map(x=>x.cip+' '+(x.credential_system||'Scorecard credential')+' '+x.credential).join(', '):'No nursing award record in this snapshot; absence is not proof of no program.')+' · '+s.budget_status.replaceAll('_',' ');const a=document.createElement('a');a.href=s.source;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Review federal institution source';const label=document.createElement('label');const box=document.createElement('input');box.type='checkbox';label.append(box,document.createTextNode(' I will verify the current program, costs and requirements before applying.'));card.append(h,p,n,a,label);target.append(card);}
- $('natPrev').disabled=natPage<=1;$('natNext').disabled=natPage*25>=data.total;
- }catch(e){if(request===natRequest)status.textContent=e.message;}
-}
-$('natSearch').onclick=()=>{natPage=1;nationalSearch()};
-$('natPrev').onclick=()=>{if(natPage>1){natPage--;nationalSearch()}};
-$('natNext').onclick=()=>{natPage++;nationalSearch()};
 </script></html>
