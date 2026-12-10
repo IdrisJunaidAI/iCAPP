@@ -183,3 +183,18 @@ The software handles validation, feature transformation, fixed eligibility filte
 `python train_real.py` after installing scikit-learn 1.6.1 and numpy 2.2.6 builds real_model.json from scorecard_catalog.json. The separate GitHub Actions workflow tests and publishes the artifact. Runtime uses pure Python inference; the free Render configuration is unchanged. The model stores a canonical catalog SHA-256 and inference fails closed when the artifact and dataset mismatch. Model coverage is reported by institutional level; records lacking required features remain searchable but are excluded from comparison. Less-than-two-year institutions are especially underrepresented in the tuition subset. Retrain after data refresh. No continuous drift detection, demographic fairness assessment or outcome-label validation is claimed. An alternative source with a different schema is not silently treated as IPEDS.
 
 Endpoints: GET /api/real/model and GET /api/real/similar?id=UNITID (optional state, category, same_level, limit). Use Nationwide Discovery and select Find similar colleges. View Real ML Intelligence for metrics and HITL review. The original synthetic College Matching and Model Evaluation pages are teaching demonstrations, not real admissions predictions. Real ML covers historical tuition and institution sector, not rankings or probability of acceptance.
+
+
+### Measured training results (December 10, 2026)
+Training workflow: https://github.com/IdrisJunaidAI/iCAPP/actions/runs/48665737430 . Actual artifact: real_model.json. The initial run trained on 2,740 institutions and evaluated 686 independent holdout institutions; silhouette 0.394929, Davies-Bouldin 0.82619. Exported pure Python inference reproduced all 686 holdout cluster labels. Twenty-one backend, importer and real ML regression tests passed, and Node JavaScript syntax validation passed. These are internal validation metrics, not predictive accuracy or external student outcome validation.
+
+| Learned segment | Training members | Median in-state tuition | Median out-of-state tuition |
+|---|---:|---:|---:|
+| 1 | 809 | 35,878 | 35,950 |
+| 2 | 744 | 3,562 | 7,504 |
+| 3 | 1,183 | 11,160 | 15,000 |
+| 4 | 4 | 0 | 0 |
+
+Segment 4 is a small group of reported zero-tuition records (two holdout assignments). Investigate the source and current actual costs before interpreting these as free attendance. Segments are descriptive, not rankings. The observed tuition subset is heavily underrepresented for institutions under two years (47 of 1,658); discovery remains available for institutions excluded from ML. Similarity retrieval is not independently validated against human relevance labels.
+
+Browser smoke test: browser_smoke.py checks national search, anchor selection, model evidence, acceptance after source acknowledgement, rejection, clearing the decision and affordability rendering. The browser GitHub workflow is separate from training. The initial run could not install Chromium on the default Ubuntu 26.04 runner, so the workflow now uses Ubuntu 24.04. Inspect the Actions results for the actual test status.
