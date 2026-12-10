@@ -1,0 +1,129 @@
+# iCAPP: College Application Intelligence and Student Decision Support System
+
+ITAI 2372 | Artificial Intelligence Applications | Houston Community College | Fall 2026
+
+iCAPP (Intelligent College Application) is an intelligent college application and student decision support platform designed to simplify the process of identifying educational opportunities and preparing college applications. This independent academic release uses fictional institutions and hypothetical student profiles. It is not a live admissions service.
+
+**Release 1.2.0 | Intelligence for Your Academic Future**
+
+Repository: https://github.com/IdrisJunaidAI/iCAPP
+
+## Business problem and workflow
+
+Students must compare educational opportunities against academic qualifications, cost and personal preferences while managing application tasks. The workflow starts when a student enters a profile and ends when the student reviews a shortlist and action plan. The institution alone decides admission.
+
+```mermaid
+flowchart TD
+    S([Start]) --> I[1. Inputs: student profile and institution records]
+    I --> P[2. Process: validate and prepare features]
+    P --> V{Profile valid?}
+    V -->|No| I
+    V -->|Yes| D[3. Decision: segment institutions and rank compatibility]
+    D --> E{Eligible options available?}
+    E -->|No| H[Human reviews constraints and evidence]
+    H --> I
+    E -->|Yes| A[4. Action: display ranked options and checklist]
+    A --> R{Student accepts shortlist?}
+    R -->|No| H
+    R -->|Yes| O[5. Outcome: student reviews application plan]
+    O --> T([End: student verifies and applies independently])
+```
+
+| Stage | AI / software responsibility | Human responsibility |
+|---|---|---|
+| Inputs | Ordinary form validation; load fictional institution records | Provide accurate hypothetical preferences; decide what information to share |
+| Process | Standardize institution features using fitted scaler; reject invalid input | Check provenance, completeness, representativeness and assumptions |
+| Decision | K Means assigns learned segments; deterministic eligibility rules and weighted ranking identify compatible options | Interpret evidence, adjust preferences, verify actual institutional requirements |
+| Action | Display score components, exclusions and relative-day checklist; export results | Choose shortlist, verify official deadlines and requirements, mark tasks complete |
+| Outcome | Display readiness progress; no automatic submission | Student reviews and applies independently; institution decides admission |
+
+## AI fit and Human in the Loop (HITL)
+
+The central business decision is which institutions deserve further student review. A student or advisor currently compares program availability, affordability and institutional characteristics. Incorrect recommendations can waste application fees or time, or hide viable opportunities. iCAPP provides a transparent shortlist, not a final decision.
+
+| Function | Best fit | Authority and reason |
+|---|---|---|
+| Discover institution segments | AI: unsupervised K Means | Learns structure from historical feature examples; humans validate segment meaning |
+| Assign an institution to a segment | AI inference | Nearest learned centroid in standardized feature space; not a judgment of student merit |
+| Rank compatibility | Ordinary weighted recommendation logic | Explicit preferences and weights are inspectable; student can change inputs |
+| Check GPA, program, transfer and budget | Ordinary rules | Fictional hard constraints; no model needed for stated thresholds |
+| Prioritize application tasks | Ordinary checklist logic | Relative days are examples, not verified deadlines or a learned policy |
+| Verify costs, deadlines, transfer credits | HITL | Official institution sources and advisors are authoritative |
+| Evaluate essays and personal circumstances | HITL | Nuance, authenticity and accountability require student/advisor judgment |
+| Decide where to apply and submit | HITL | Student controls choices; no automatic submission |
+| Admission decision | Institution only | No individual admission probability or guarantee |
+| Monitor model relevance and change weights | HITL with software evidence | Review errors and changes before approving updates |
+
+AI fit test: if another year of reliable data could change a learned pattern, ML may help. If the answer is already specified by policy or arithmetic, use ordinary software. No supervised admission model is trained because trustworthy individual outcome labels are unavailable. No RL or LLM is implemented in this release.
+
+## Architecture
+
+```mermaid
+flowchart TD
+    U[Student and advisor] --> UI[Browser workspace]
+    UI --> API[FastAPI: input validation and orchestration]
+    API --> W[Business workflow: Inputs / Process / Decision / Action / Outcome]
+    W --> ML[K Means inference: learned centroids]
+    W --> RULE[Eligibility rules and weighted ranking]
+    ML --> EX[Evidence and explainable results]
+    RULE --> EX
+    EX --> HITL{Student review}
+    HITL -->|Revise| UI
+    HITL -->|Accept| PLAN[Shortlist and readiness checklist]
+    PLAN --> U
+    DATA[(Synthetic institution dataset)] --> ML
+    DATA --> RULE
+    TRAIN[Offline training and held out evaluation] --> ML
+```
+
+Render serves both the browser and API from one Python service. Student profiles are processed in memory and not stored server side. The browser shortlist and checklist are session state only. The app contains no authentication, database, or live institutional retrieval; avoid entering identifiable student information.
+
+## Data, Model, Metric, Human
+
+| Component | Implementation |
+|---|---|
+| Data | 60 fictional institutions, tuition, enrollment, graduation rate, program, location, GPA and transfer fields |
+| Model | StandardScaler and K Means with 3 clusters; server performs nearest-centroid inference; separate explicit ranking logic |
+| Metric | Held out silhouette score 0.701 (15 synthetic records); 45 fit records; constraint and reproducibility checks |
+| Human | Student/advisor interprets segments and recommendations; institution retains admissions authority |
+
+### Model lifecycle (Module 2)
+1. Data preparation: reproducible seeded fictional dataset, fixed fit and evaluation split.
+2. Features: tuition, enrollment size, graduation rate; scaler fitted only on training records.
+3. Training: K Means, three clusters, seed 2372, 20 initializations.
+4. Validation: silhouette on held out standardized records and prediction reproducibility. Silhouette measures separation, not recommendation accuracy or admission probability.
+5. Monitoring: health endpoint and documented model checks. Production drift, alert review and retraining require future real data and human approval; no continuous monitoring is claimed.
+
+## Run locally
+
+```bash
+python -m venv .venv
+pip install -r requirements.txt
+uvicorn main:app --host 0.0.0.0 --port 8000
+```
+
+Activate the virtual environment before installing dependencies. Open http://localhost:8000. API docs: http://localhost:8000/docs. Health: /health. Model card data: /api/model. POST /api/recommend accepts validated GPA, budget, major, state, size and transfer preference.
+
+To reproduce model training, install requirements-training.txt and run python build.py. The server uses exported data and learned parameters, so training libraries are not required at runtime. Restart the server after retraining.
+
+## Deploy on Render
+
+Upload the contents of this folder to the root of a dedicated GitHub repository. In Render, create a Web Service from that repository or use the included render.yaml Blueprint. Choose the free instance if available. Build command: `pip install -r requirements.txt`. Start command: `uvicorn main:app --host 0.0.0.0 --port $PORT`. Health check: `/health`. Confirm the public URL and test recommendations after deployment. No paid service is required by the code. Hosting plan availability is account dependent.
+
+## Automated tests
+
+Install runtime and test requirements, then run `python -m unittest -v test_app`. The eight tests cover the homepage, health, model metrics, ranking order, cluster reproducibility, budget constraints, input validation, program and transfer constraints. Browser JavaScript syntax is checked separately; a complete browser interaction test is still required.
+
+## Demonstration and checks
+
+Change GPA, budget and major; verify scores and explanations update through the API. Set budget to zero to observe no eligible options. Submit an invalid GPA to the API and expect HTTP 422. Shortlist an eligible fictional college, complete tasks and export CSV. Show Architecture and Model Evaluation to explain model versus rules and the human boundary.
+
+## Course knowledge and provenance
+
+Prof. Yuexin Mao, ITAI 2372, HCC, Fall 2026. Module 1: How Work Happens and Where AI Fits In (workflow and Data, Model, Metric, Human). Session 2: From Data to Decision (five stages, task versus paradigm). Module 3: Healthcare (prioritization and human authority). Module 4: Finance (thresholds, error costs and explainability). Module 5: Manufacturing (monitoring and anomaly awareness). Module 6: Retail and Supply Chain (recommendation and generation). Module 7: Transportation (optimization and reward learning). Only Modules 1 through 7 were available. Course concepts guide design; course documents are not model training data. No claim is made that every technique is implemented.
+
+Future institutional sources: https://collegescorecard.ed.gov/ and https://nces.ed.gov/ipeds/; verify current programs, admissions and deadlines with official institutions. These are references for future integration, not ingested data.
+
+## Release limitations
+
+Academic demonstration with production-style HTTP serving, not a production-validated student advising product. Fictional data deliberately contains clusters; real world generalization is untested. Ranking weights are design assumptions, not learned preferences. No actual admissions, financial aid, transfer credit or scholarship decisions. No real student data, authentication, durable storage, LLM or external retrieval. Public deployment must be verified separately.
