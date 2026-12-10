@@ -1,0 +1,35 @@
+import unittest
+from fastapi.testclient import TestClient
+from main import app, DATA
+
+class ApplicationTests(unittest.TestCase):
+    def setUp(self):
+        self.client = TestClient(app)
+        self.profile = dict(gpa=4, budget=100000, major='Computer Science', state='Texas', size=0, transfer=False)
+    def test_home(self):
+        response = self.client.get('/')
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('iCAPP', response.text)
+    def test_health(self):
+        self.assertEqual(self.client.get('/health').json()['institutions'], 60)
+    def test_model(self):
+        self.assertAlmostEqual(self.client.get('/api/model').json()['silhouette'], .701)
+    def test_ranking(self):
+        rows = self.client.post('/api/recommend', json=self.profile).json()['results']
+        self.assertEqual(len(rows), 60)
+        self.assertTrue(all(0 <= x['score'] <= 100 for x in rows))
+        self.assertEqual([x['id'] for x in rows], [x['id'] for x in sorted(rows, key=lambda x: (len(x['failures']), -x['score'], x['id']))])
+        self.assertEqual({x['id']:x['cluster'] for x in rows}, {x['id']:x['cluster'] for x in DATA})
+    def test_zero_budget(self):
+        rows = self.client.post('/api/recommend', json={**self.profile, 'budget':0}).json()['results']
+        self.assertTrue(all('Above tuition budget' in x['failures'] for x in rows))
+    def test_invalid_gpa(self):
+        self.assertEqual(self.client.post('/api/recommend', json={**self.profile, 'gpa':5}).status_code, 422)
+    def test_program_constraint(self):
+        rows = self.client.post('/api/recommend', json=self.profile).json()['results']
+        self.assertTrue(all(('Program unavailable' in x['failures']) == ('Computer Science' not in x['major']) for x in rows))
+    def test_transfer_constraint(self):
+        rows = self.client.post('/api/recommend', json={**self.profile, 'transfer':True}).json()['results']
+        self.assertTrue(all(('Transfer unavailable' in x['failures']) == (not x['transfer']) for x in rows))
+if __name__ == '__main__':
+    unittest.main()
