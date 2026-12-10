@@ -4,7 +4,7 @@ ITAI 2372 | Artificial Intelligence Applications | Houston Community College | F
 
 iCAPP (Intelligent College Application) is an intelligent college application and student decision support platform designed to simplify the process of identifying educational opportunities and preparing college applications. This independent academic release includes a synthetic ML demonstration and a separate curated directory of five real Texas institutions. It is not a live admissions service.
 
-**Release 1.3.0 | Intelligence for Your Academic Future**
+**Release 1.4.0 | Intelligence for Your Academic Future**
 
 Repository: https://github.com/IdrisJunaidAI/iCAPP
 
@@ -131,3 +131,7 @@ Academic demonstration with production-style HTTP serving, not a production-vali
 ## Version 1.3: Real College Discovery
 
 GET /api/institutions?q=Houston searches a curated directory in institutions.json by name, city or type. Official admissions links and guidance were reviewed on December 10, 2026. The real directory is separate from synthetic model training and ranking. Unknown tuition, GPA, programs and deadlines are stored as null, not invented. Students and advisors verify these with official sources before acting. The existing synthetic model and its metrics are unchanged. The business workflow for real discovery is Inputs (search preferences) → Process (filter sourced records) → Decision (human reviews relevance) → Action (open official admissions source) → Outcome (informed shortlist). Search is conventional software, not ML. No real institution ranking, live Scorecard ingestion or retraining is claimed. Hypothetical profile values are transmitted to the recommendation API and processed in memory; avoid identifying information. 
+
+## Version 1.4: Real affordability intelligence
+
+Official 2026-2027 academic charge estimates are stored in institutions.json, with source, assumptions, residency and review date. POST /api/compare-costs accepts budget and residency (resident, out_of_district, nonresident). It returns published charge ranges and whether the entire range fits, overlaps, or exceeds the budget before aid. Texas resident out-of-district changes HCC only. No institution is excluded; verify actual net price, aid, course fees, residency and program requirements. HCC uses 30 credits in two terms and applies its activity fee cap and recreation fee. UT Austin reports a range. Rice assumes entry in 2024 or later. These are not identical cost definitions or individualized quotes. Business workflow: Input budget/residency → Process retrieve sourced charges → Decision compare range with budget (ordinary arithmetic) → Action present sources and human review checkbox → Outcome student/advisor verifies costs. The checkbox is session UI only, not an audit record. Synthetic K Means remains a separate academic demonstration; five real schools are insufficient to claim a validated real ML model. No individual admissions prediction or scholarship guarantee.
