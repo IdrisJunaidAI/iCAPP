@@ -3,7 +3,7 @@ import json, math, os, tempfile
 from pathlib import Path
 from import_scorecard import ipeds_rows, download, digest, code, number, ROOT
 
-AWARDS={'1':'Certificate under 1 year (legacy code)','1a':'Certificate under 12 weeks','1b':'Certificate 12 weeks to under 1 year','2':'Certificate 1 to under 2 years','3':'Associate degree','4':'Certificate 2 to under 4 years','5':'Bachelor degree','6':'Postbaccalaureate certificate','7':'Master degree','8':'Post-master certificate','17':'Research doctorate','18':'Professional practice doctorate','19':'Other doctorate'}
+AWARDS={'20':'Certificate under 12 weeks','21':'Certificate 12 weeks to under 1 year','2':'Certificate 1 to under 2 years','3':'Associate degree','4':'Certificate 2 to under 4 years','5':'Bachelor degree','6':'Postbaccalaureate certificate','7':'Master degree','8':'Post-master certificate','17':'Research doctorate','18':'Professional practice doctorate','19':'Other doctorate'}
 FIELDS={'11':'Computer and information sciences','14':'Engineering','13':'Education','26':'Biological and biomedical sciences','51':'Health professions','52':'Business','42':'Psychology','43':'Public safety and security','24':'Liberal arts and sciences','27':'Mathematics and statistics','15':'Engineering technologies','12':'Personal and culinary services','47':'Mechanic and repair technologies','48':'Precision production','46':'Construction trades','50':'Visual and performing arts','45':'Social sciences'}
 ALIASES={'nursing':('5138','5139'),'registered nursing':('513801',),'rn':('513801',),'practical nursing':('513901',),'lpn':('513901',),'lvn':('513901',),'nursing assistant':('513902',),'computer science':('110701',),'artificial intelligence':('110102',),'computer':('11',),'business':('52',),'engineering':('14',),'education':('13',),'biology':('26',),'health':('51',),'psychology':('42',),'accounting':('520301',)}
 TITLES={'513801':'Registered nursing / registered nurse','513901':'Licensed practical / vocational nurse training','513902':'Nursing assistant / aide and patient care assistant','110701':'Computer science','110102':'Artificial intelligence','520301':'Accounting'}
@@ -54,7 +54,7 @@ def search(index,catalog,query,state='',credential='',page=1,limit=25):
             result.append({'id':uid,'name':s['name'],'city':s['city'],'state':s['state'],'cip':cip,'title':TITLES.get(cip,FIELDS.get(cip[:2],'Academic field')+' (CIP '+cip[:2]+'.'+cip[2:]+')'),'credential':lev,'credential_label':AWARDS[lev],'awards':n,'source':s['source']})
     result.sort(key=lambda r:(r['name'].casefold(),r['cip'],r['credential']))
     start=(page-1)*limit
-    return {'total':len(result),'institution_count':len({r['id'] for r in result}),'page':page,'limit':limit,'results':result[start:start+limit],'release':index['release'],'warning':'Positive first-major awards in 2023-24; not current program availability, admission requirements, or nursing approval. Counts are awards, not unique people.'}
+    return {'total':len(result),'institution_count':len({r['id'] for r in result}),'page':page,'limit':limit,'results':result[start:start+limit],'release':index['release'],'warning':'Positive first-major awards in 2023-24; not current program availability, admission requirements, or nursing approval. Counts are awards, not unique people; NCES may impute nonresponse.'}
 def main():
     catalog=json.loads((ROOT/'scorecard_catalog.json').read_text())
     if catalog.get('provider')!='IPEDS':raise ValueError('IPEDS catalog required')
