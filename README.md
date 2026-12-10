@@ -215,3 +215,7 @@ Endpoints: GET /api/programs/status; GET /api/programs/search?q=registered%20nur
 Sources: https://nces.ed.gov/ipeds/datacenter/DataFiles.aspx?gotoReportId=7&year=2024 ; https://nces.ed.gov/ipeds/cipcode/Default.aspx?y=56 ; https://studentaid.gov/resources/transfer-students ; https://studentaid.gov/articles/scholarship-tips/ ; https://bhw.hrsa.gov/programs/nurse-corps/scholarship .
 
 The previous release browser acceptance smoke test completed successfully: https://github.com/IdrisJunaidAI/iCAPP/actions/runs/48665995581 . New program index and test results are recorded in the program workflow; production verification is separate.
+
+
+### Measured program index release (December 10, 2026)
+The program import and publication workflow completed successfully: https://github.com/IdrisJunaidAI/iCAPP/actions/runs/48666846969 . The generated index contains 194,504 positive first-major institution/CIP/credential award records, 1,549 distinct six-digit fields and 5,693 institutions. There are 2,603 registered nursing records (including 1,063 associate and 1,079 bachelor records) and 1,028 practical/vocational nursing records; categories overlap and counts are not unique schools or currently approved programs. All 27 automated regression tests and the JavaScript syntax check passed. Program index browser interaction tests are in browser_smoke.py; check their separate workflow status. The previous 1.6 model artifact and dataset are unchanged.
