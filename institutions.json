@@ -10,7 +10,25 @@
     "tuition": null,
     "gpa": null,
     "deadline": null,
-    "programs": null
+    "programs": null,
+    "academic_cost": {
+      "resident": [
+        2541,
+        2541
+      ],
+      "out_of_district": [
+        5421,
+        5421
+      ],
+      "nonresident": [
+        6816,
+        6816
+      ],
+      "source": "https://www.hccs.edu/paying-for-college/tuition--cost/",
+      "basis": "30 credits, two 15-credit terms; activity fee capped at $12 per term; recreation $6 per term; excludes special course and campus fees.",
+      "year": "2026-2027",
+      "reviewed": "2026-12-10"
+    }
   },
   {
     "name": "University of Houston",
@@ -23,7 +41,21 @@
     "tuition": null,
     "gpa": null,
     "deadline": null,
-    "programs": null
+    "programs": null,
+    "academic_cost": {
+      "resident": [
+        11888,
+        11888
+      ],
+      "nonresident": [
+        27776,
+        27776
+      ],
+      "source": "https://www.uh.edu/undergraduate-admissions/cost-and-aid/index",
+      "basis": "Two 15-credit terms; varies by college.",
+      "year": "2026-2027",
+      "reviewed": "2026-12-10"
+    }
   },
   {
     "name": "Rice University",
@@ -36,7 +68,21 @@
     "tuition": null,
     "gpa": null,
     "deadline": null,
-    "programs": null
+    "programs": null,
+    "academic_cost": {
+      "resident": [
+        72124,
+        72124
+      ],
+      "nonresident": [
+        72124,
+        72124
+      ],
+      "source": "https://financialaid.rice.edu/cost-attendance",
+      "basis": "Entrants 2024 or later; tuition $71,140 plus mandatory fees $984; aid not deducted.",
+      "year": "2026-2027",
+      "reviewed": "2026-12-10"
+    }
   },
   {
     "name": "University of Texas at Austin",
@@ -49,7 +95,21 @@
     "tuition": null,
     "gpa": null,
     "deadline": null,
-    "programs": null
+    "programs": null,
+    "academic_cost": {
+      "resident": [
+        10858,
+        13576
+      ],
+      "nonresident": [
+        42554,
+        51106
+      ],
+      "source": "https://onestop.utexas.edu/managing-costs/cost-tuition-rates/cost-of-attendance/",
+      "basis": "Published full-time fall and spring tuition range; program dependent.",
+      "year": "2026-2027",
+      "reviewed": "2026-12-10"
+    }
   },
   {
     "name": "Texas A&M University",
@@ -62,6 +122,20 @@
     "tuition": null,
     "gpa": null,
     "deadline": null,
-    "programs": null
+    "programs": null,
+    "academic_cost": {
+      "resident": [
+        12878,
+        12878
+      ],
+      "nonresident": [
+        40847,
+        40847
+      ],
+      "source": "https://abpa.tamu.edu/accountability-rankings/common-data-set.html",
+      "basis": "Common Data Set G1 undergraduate tuition plus required fees $3,970; program dependent.",
+      "year": "2026-2027",
+      "reviewed": "2026-12-10"
+    }
   }
 ]
