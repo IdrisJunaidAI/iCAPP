@@ -10,7 +10,7 @@ lines = (ROOT / 'data.js').read_text().splitlines()
 DATA = json.loads(lines[0].removeprefix('const DATA=').removesuffix(';'))
 MODEL = json.loads(lines[1].removeprefix('const MODEL=').removesuffix(';'))
 INSTITUTIONS = json.loads((ROOT / 'institutions.json').read_text())
-app = FastAPI(title='iCAPP | Intelligent College Application', version='1.3.0')
+app = FastAPI(title='iCAPP | Intelligent College Application', version='1.4.0')
 
 class Profile(BaseModel):
     model_config = ConfigDict(extra='forbid', allow_inf_nan=False)
@@ -56,3 +56,19 @@ def recommend(p: Profile):
 def institutions(q: str = ''):
     query = q.strip().casefold()
     return {'data_mode':'official_source_directory','results':[s for s in INSTITUTIONS if not query or query in ' '.join([s['name'],s['city'],s['type']]).casefold()], 'warning':'Discovery only. Unknown tuition, GPA, deadlines and programs are not eligibility decisions.'}
+
+class CostProfile(BaseModel):
+    model_config = ConfigDict(extra='forbid', allow_inf_nan=False)
+    budget: float = Field(ge=0, le=1000000)
+    residency: Literal['resident','out_of_district','nonresident']
+
+@app.post('/api/compare-costs')
+def compare_costs(p: CostProfile):
+    results = []
+    for school in INSTITUTIONS:
+        cost = school['academic_cost']
+        key = p.residency if p.residency in cost else 'resident'
+        low, high = cost[key]
+        status = 'within_budget' if high <= p.budget else 'above_budget_before_aid' if low > p.budget else 'range_overlaps_budget'
+        results.append(dict(name=school['name'], city=school['city'], minimum=low, maximum=high, status=status, source=cost['source'], year=cost['year'], basis=cost['basis'], admissions=school['url'], residency_basis=key))
+    return {'method':'deterministic budget comparison, not machine learning or eligibility','results':sorted(results,key=lambda s:s['maximum']), 'warning':'Published academic charges before aid; verify residency, program, fees and personal net price. No school is excluded.'}
