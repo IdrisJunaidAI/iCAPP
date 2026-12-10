@@ -11,3 +11,12 @@
 .compare-table th[scope=row]{font-size:13px;font-weight:650;background:var(--paper);position:sticky;left:0;z-index:1;box-shadow:2px 0 0 var(--line)}
 .compare-table tr:last-child td,.compare-table tr:last-child th{border-bottom:0}
 @media(max-width:760px){.compare-table th,.compare-table td{min-width:130px}.compare-table th[scope=row]{min-width:110px;max-width:130px}}
+
+.chat-thread:not(:empty){padding:8px 0;margin:16px 0}
+.chat-turn{border-left:4px solid var(--brand);background:var(--paper)}
+.chat-turn>h3:first-child{background:var(--accent);color:var(--ink);border-radius:12px;padding:12px;max-width:100%}
+.chat-turn p{margin-top:10px}
+.chat-turn .tag{line-height:1.6}
+.chat-filters{border:1px solid var(--line);border-radius:12px;padding:13px;margin:12px 0}
+.chat-filters summary{cursor:pointer;font-weight:650;padding:4px}
+.chat-filters .grid{margin-top:12px}
