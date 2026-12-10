@@ -43,7 +43,7 @@ def select_codes(index,query):
         else:
             prefix=tuple(c for c,t in TITLES.items() if q in t.lower())+tuple(c for c,t in FIELDS.items() if q in t.lower())
     return [c for c in index['groups'] if any(c.startswith(p) for p in prefix)]
-def search(index,catalog,query,state='',credential='',page=1,limit=25):
+def search(index,catalog,query,state='',credential='',page=1,limit=25,*,budget=None,residency='in'):
     schools={s['id']:s for s in catalog['institutions']}
     result=[]
     codes=select_codes(index,query)
@@ -52,7 +52,15 @@ def search(index,catalog,query,state='',credential='',page=1,limit=25):
             s=schools.get(uid)
             if not s or (state and s['state']!=state) or (credential and lev!=credential):continue
             result.append({'id':uid,'name':s['name'],'city':s['city'],'state':s['state'],'cip':cip,'title':TITLES.get(cip,FIELDS.get(cip[:2],'Academic field')+' (CIP '+cip[:2]+'.'+cip[2:]+')'),'credential':lev,'credential_label':AWARDS[lev],'awards':n,'source':s['source']})
-    result.sort(key=lambda r:(r['name'].casefold(),r['cip'],r['credential']))
+    if budget is None:
+        result.sort(key=lambda r:(r['name'].casefold(),r['cip'],r['credential']))
+    else:
+        key='tuition_in' if residency=='in' else 'tuition_out'
+        def rank(r):
+            cost=schools[r['id']].get(key)
+            group=2 if cost is None or cost==0 else 0 if cost<=budget else 1
+            return (group,cost if cost is not None and cost>0 else float('inf'),r['name'].casefold(),r['cip'],r['credential'])
+        result.sort(key=rank)
     start=(page-1)*limit
     return {'total':len(result),'institution_count':len({r['id'] for r in result}),'page':page,'limit':limit,'results':result[start:start+limit],'release':index['release'],'warning':'Positive first-major awards in 2023-24; not current program availability, admission requirements, or nursing approval. Counts are awards, not unique people; NCES may impute nonresponse.'}
 def main():
