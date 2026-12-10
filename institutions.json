@@ -1,0 +1,67 @@
+[
+  {
+    "name": "Houston City College (HCC)",
+    "city": "Houston",
+    "type": "Community college",
+    "url": "https://www.hccs.edu/admissions/apply--enroll/",
+    "note": "Choose the application pathway appropriate to your situation.",
+    "state": "Texas",
+    "verified_on": "2026-12-10",
+    "tuition": null,
+    "gpa": null,
+    "deadline": null,
+    "programs": null
+  },
+  {
+    "name": "University of Houston",
+    "city": "Houston",
+    "type": "Public university",
+    "url": "https://www.uh.edu/undergraduate-admissions/apply/transfer/",
+    "note": "Transfer applicants should review transferable coursework and official transcript requirements.",
+    "state": "Texas",
+    "verified_on": "2026-12-10",
+    "tuition": null,
+    "gpa": null,
+    "deadline": null,
+    "programs": null
+  },
+  {
+    "name": "Rice University",
+    "city": "Houston",
+    "type": "Private university",
+    "url": "https://admission.rice.edu/apply/transfer-applicants",
+    "note": "Review transfer application materials and residency requirements for degree completion.",
+    "state": "Texas",
+    "verified_on": "2026-12-10",
+    "tuition": null,
+    "gpa": null,
+    "deadline": null,
+    "programs": null
+  },
+  {
+    "name": "University of Texas at Austin",
+    "city": "Austin",
+    "type": "Public university",
+    "url": "https://admissions.utexas.edu/apply/transfer-students/",
+    "note": "Review the transfer applicant pathway and intended major requirements.",
+    "state": "Texas",
+    "verified_on": "2026-12-10",
+    "tuition": null,
+    "gpa": null,
+    "deadline": null,
+    "programs": null
+  },
+  {
+    "name": "Texas A&M University",
+    "city": "College Station",
+    "type": "Public university",
+    "url": "https://admissions.tamu.edu/apply/transfer/index.html",
+    "note": "Review transfer application instructions and campus-specific requirements.",
+    "state": "Texas",
+    "verified_on": "2026-12-10",
+    "tuition": null,
+    "gpa": null,
+    "deadline": null,
+    "programs": null
+  }
+]
