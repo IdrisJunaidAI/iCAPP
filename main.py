@@ -10,7 +10,7 @@ lines = (ROOT / 'data.js').read_text().splitlines()
 DATA = json.loads(lines[0].removeprefix('const DATA=').removesuffix(';'))
 MODEL = json.loads(lines[1].removeprefix('const MODEL=').removesuffix(';'))
 INSTITUTIONS = json.loads((ROOT / 'institutions.json').read_text())
-app = FastAPI(title='iCAPP | Intelligent College Application', version='2.1.0')
+app = FastAPI(title='iCAPP | Intelligent College Application', version='2.2.0')
 
 class Profile(BaseModel):
     model_config = ConfigDict(extra='forbid', allow_inf_nan=False)
@@ -316,3 +316,36 @@ def compare_national(ids: str=Query(...,max_length=60),subject:str=Query('',max_
             'program_release':PROGRAM_INDEX['release'] if PROGRAM_INDEX else None,'subject':subject.strip(),
             'budget':budget,'residency':residency,'net_price_directory':'https://collegecost.ed.gov/net-price',
             'warning':'Historical institution tuition, not total cost or personal net price. Award records are not current program availability, accreditation or licensure. No quality or admission ranking.'}
+
+from advisor_chat import resolve
+class ChatPreferences(BaseModel):
+    model_config=ConfigDict(extra='forbid',allow_inf_nan=False)
+    subject:str=Field(default='',max_length=100)
+    state:str=Field(default='',max_length=2)
+    credential:str=Field(default='',max_length=2)
+    budget:float|None=Field(default=None,ge=0,le=1000000)
+    residency:Literal['in','out']|None=None
+    anchor_id:str=Field(default='',pattern=r'^\d{0,12}$')
+class ChatQuestion(ChatPreferences):
+    question:str=Field(min_length=3,max_length=500)
+    previous:ChatPreferences|None=None
+    generate:bool=False
+
+@app.post('/api/advisor/chat')
+def academic_chat(p:ChatQuestion,x_advisor_token:str=Header(default='',max_length=256)):
+    if not p.question.strip():raise HTTPException(422,'Enter a question.')
+    if p.generate and not authorize_generation(x_advisor_token):raise HTTPException(403,'Optional generation is disabled or access token is invalid.')
+    explicit=p.model_dump(exclude={'question','previous','generate'},exclude_none=True)
+    if explicit.get('state'):explicit['state']=explicit['state'].upper()
+    previous=p.previous.model_dump(exclude_none=True) if p.previous else None
+    if previous and previous.get('state'):previous['state']=previous['state'].upper()
+    prefs,notes,detected=resolve(p.question,explicit,previous)
+    if prefs['state'] and prefs['state'] not in STATES or prefs['credential'] and prefs['credential'] not in AWARDS:
+        raise HTTPException(422,'Invalid state or credential.')
+    if any('Multiple ' in x for x in notes) and any(k in detected and not detected[k] and not explicit.get(k) for k in ('state','subject','credential')):
+        answer=extractive([],notes)
+        answer.update(evidence=[],warning=WARNING,human_review_required=True)
+    else:
+        answer=grounded_ask(AdvisorQuestion(question=p.question,generate=p.generate,**prefs),x_advisor_token)
+        if notes:answer['answer']=' '.join(notes)+' '+answer['answer']
+    return {**answer,'resolved_preferences':prefs,'detected_preferences':detected,'context_reused':bool(previous),'interpretation':'Deterministic interpretation of common subjects, US states, credentials and explicit budget phrases; advanced filters take precedence. Review the interpreted preferences.'}
