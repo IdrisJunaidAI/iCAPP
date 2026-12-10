@@ -5,7 +5,7 @@ from governance import quality_snapshot
 class GovernanceTests(unittest.TestCase):
     def test_release_quality(self):
         d=TestClient(app).get('/api/governance/quality').json()
-        self.assertEqual(d['application_version'],'2.1.0')
+        self.assertEqual(d['application_version'],'2.2.0')
         self.assertEqual(d['catalog_count'],len(CATALOG['institutions']))
         self.assertEqual(d['model_eligible'],REAL_MODEL['complete_count'])
         self.assertEqual(d['missing_tuition'],sum(x['tuition_in'] is None or x['tuition_out'] is None for x in CATALOG['institutions']))
