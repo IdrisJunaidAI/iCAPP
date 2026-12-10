@@ -4,6 +4,10 @@ on:
   push:
     branches: [main]
     paths:
+      - advisor_chat.py
+      - grounded_advisor.py
+      - main.py
+      - index.html
       - governance.py
       - workspace.js
       - test_governance.py
