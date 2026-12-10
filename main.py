@@ -10,7 +10,7 @@ lines = (ROOT / 'data.js').read_text().splitlines()
 DATA = json.loads(lines[0].removeprefix('const DATA=').removesuffix(';'))
 MODEL = json.loads(lines[1].removeprefix('const MODEL=').removesuffix(';'))
 INSTITUTIONS = json.loads((ROOT / 'institutions.json').read_text())
-app = FastAPI(title='iCAPP | Intelligent College Application', version='1.5.0')
+app = FastAPI(title='iCAPP | Intelligent College Application', version='1.5.1')
 
 class Profile(BaseModel):
     model_config = ConfigDict(extra='forbid', allow_inf_nan=False)
@@ -75,12 +75,59 @@ def compare_costs(p: CostProfile):
 
 from fastapi import Query
 CATALOG_PATH = ROOT / 'scorecard_catalog.json'
-CATALOG = json.loads(CATALOG_PATH.read_text()) if CATALOG_PATH.exists() else None
+import logging, os, threading, time
+from import_scorecard import import_public_catalog, validate
+
+log = logging.getLogger('uvicorn.error')
+CATALOG = None
+if CATALOG_PATH.exists():
+    try:
+        CATALOG = validate(json.loads(CATALOG_PATH.read_text(encoding='utf-8')))
+    except Exception:
+        log.exception('iCAPP cached national catalog invalid; will rebuild')
+IMPORT_STATE = 'ready' if CATALOG else 'not_started'
+IMPORT_LOCK = threading.Lock()
+LAST_ATTEMPT = 0.0
+
+def _load_national_catalog():
+    global CATALOG, IMPORT_STATE
+    try:
+        CATALOG = import_public_catalog(CATALOG_PATH)
+        IMPORT_STATE = 'ready'
+        log.info('iCAPP national catalog ready: %s institutions', len(CATALOG['institutions']))
+    except Exception:
+        IMPORT_STATE = 'failed'
+        log.exception('iCAPP national import failed; Texas and synthetic features remain available')
+
+def ensure_national_import():
+    global IMPORT_STATE, LAST_ATTEMPT
+    if os.getenv('ICAPP_DISABLE_AUTO_IMPORT') == '1':
+        return
+    with IMPORT_LOCK:
+        if CATALOG is not None or IMPORT_STATE == 'importing':
+            return
+        if LAST_ATTEMPT and time.monotonic()-LAST_ATTEMPT < 900:
+            return
+        IMPORT_STATE = 'importing'
+        LAST_ATTEMPT = time.monotonic()
+        threading.Thread(target=_load_national_catalog, name='icapp-scorecard-import', daemon=True).start()
+
+@app.on_event('startup')
+def prepare_national_catalog():
+    ensure_national_import()
+
 
 @app.get('/api/national/status')
 def national_status():
-    return {'ready': CATALOG is not None, 'count':len(CATALOG['institutions']) if CATALOG else 0,
-            'nursing_count':sum(bool(s['nursing']) for s in CATALOG['institutions']) if CATALOG else 0,
+    ensure_national_import()
+    catalog = CATALOG
+    return {'ready': catalog is not None, 'import_state':IMPORT_STATE, 'count':len(catalog['institutions']) if catalog else 0,
+            'nursing_count':sum(bool(s['nursing']) for s in catalog['institutions']) if catalog else 0,
+            'jurisdictions':len({s['state'] for s in catalog['institutions']}) if catalog else 0,
+            'institution_release':catalog['institution_release'] if catalog else None,
+            'field_release':catalog['field_release'] if catalog else None,
+            'institution_sha256':catalog.get('institution_sha256') if catalog else None,
+            'field_sha256':catalog.get('field_sha256') if catalog else None,
             'source':'https://collegescorecard.ed.gov/data/'}
 
 @app.get('/api/national/search')
@@ -89,8 +136,9 @@ def national_search(q: str = Query('',max_length=120), state: str = Query('',max
                     budget: float | None = Query(None,ge=0,le=1000000),
                     residency: Literal['in','out']='in',
                     page: int = Query(1,ge=1,le=10000), limit: int = Query(25,ge=1,le=100)):
+    ensure_national_import()
     if not CATALOG:
-        raise HTTPException(503,'National catalog not imported. Use the existing Texas directory.')
+        raise HTTPException(503, 'National data '+IMPORT_STATE+'. Texas discovery is available; retry nationwide search later.',headers={'Retry-After':'60'})
     q=q.strip().casefold()
     key='tuition_in' if residency=='in' else 'tuition_out'
     matches=[]
@@ -108,4 +156,4 @@ def national_search(q: str = Query('',max_length=120), state: str = Query('',max
         matches.sort(key=lambda s:(order[s['budget_status']],s[key] if s[key] is not None else float('inf'),s['name']))
     start=(page-1)*limit
     return {'total':len(matches),'page':page,'limit':limit,'results':matches[start:start+limit],
-            'warning':'Historical federal tuition, not individual net price. Nursing awards do not establish current approval or accreditation.'}
+            'institution_release':CATALOG['institution_release'],'field_release':CATALOG['field_release'],'warning':'Historical federal tuition, not individual net price. Nursing awards do not establish current approval or accreditation.'}
