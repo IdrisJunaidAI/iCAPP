@@ -4,7 +4,7 @@ ITAI 2372 | Artificial Intelligence Applications | Houston Community College | F
 
 iCAPP (Intelligent College Application) is an intelligent college application and student decision support platform designed to simplify the process of identifying educational opportunities and preparing college applications. This independent academic release includes nationwide IPEDS discovery, real institutional ML, a synthetic teaching demonstration and a curated Texas affordability directory. It is not a live admissions service.
 
-**Release 1.7.0 | Intelligence for Your Academic Future**
+**Release 1.8.0 | Intelligence for Your Academic Future**
 
 Repository: https://github.com/IdrisJunaidAI/iCAPP
 
@@ -219,3 +219,18 @@ The previous release browser acceptance smoke test completed successfully: https
 
 ### Measured program index release (December 10, 2026)
 The program import and publication workflow completed successfully: https://github.com/IdrisJunaidAI/iCAPP/actions/runs/48666846969 . The generated index contains 194,504 positive first-major institution/CIP/credential award records, 1,549 distinct six-digit fields and 5,693 institutions. There are 2,603 registered nursing records (including 1,063 associate and 1,079 bachelor records) and 1,028 practical/vocational nursing records; categories overlap and counts are not unique schools or currently approved programs. All 27 automated regression tests and the JavaScript syntax check passed. Program index browser interaction tests are in browser_smoke.py; check their separate workflow status. The previous 1.6 model artifact and dataset are unchanged.
+
+
+## Version 1.8: Grounded academic advisor
+
+Default mode is deterministic evidence retrieval and extractive response construction, not an LLM. The user asks a question and optionally supplies an explicit subject/CIP, state, credential, historical tuition budget, residency basis or anchor UNITID. Keyword routing identifies nursing, funding, transfer and program topics. The program engine retrieves up to 100 historical matching records, then displays up to five examples (budget sorts only that bounded page, not a comprehensive national ranking). The existing K Means/nearest-neighbor engine supplies up to three similar institutions when a valid anchor is provided. Official guidance is selected from the curated resource list. Every evidence item receives an E-number; every extractive claim references its evidence item. Explicit filters are used; location and degree are not reliably inferred from free text. No conversational memory is sent to the server, and the browser conversation is session-only.
+
+Optional retrieval-augmented generation is implemented using the OpenAI Responses API with strict JSON Schema claims and citations. It is disabled by default. To enable, an authorized service owner must configure OPENAI_API_KEY, ICAPP_LLM_MODEL (a supported structured-output model ID), and ICAPP_ADVISOR_ACCESS_TOKEN (a separate high-entropy secret), as Render environment variables. Do not commit secrets. An authorized user must explicitly consent and provide the advisor token for each generated request. The browser never receives the provider key. The server limits generation to ten attempts per hour per process, caps output at 800 tokens and uses a 25-second HTTP timeout. This is a lightweight guard, not a durable billing or access-control system: restarts reset the limit. API usage may incur charges; configure provider project budgets/limits separately. No external calls in default mode. No live provider call was required for the automated tests; mock generation and fallback tests are not evidence of real provider performance.
+
+The optional LLM receives only the question, retrieved public evidence and limitations; no tools or arbitrary URL retrieval are provided. store=false is requested, not a guarantee of provider zero retention. Do not enter personal or sensitive data. Model output must have allowed citation IDs, nonempty claims and bounded claim lengths, otherwise original evidence is returned. Citation ID validation does not prove factual entailment or eliminate hallucinations. Human review is required, including checking current admissions, deadlines, aid, accreditation and licensure. No automatic acceptance or eligibility decisions.
+
+### Business workflow
+Inputs (question and explicit filters) → Process (validate, retrieve and attach evidence IDs) → Decision (is sufficient evidence present? choose extractive answer or authorized optional generation) → Action (display citations, uncertainty and next steps) → Outcome (human reviews, verifies or revises). If no matching evidence exists, the system states the gap and directs the student to official resources; it does not invent programs. The previous real ML remains the trained AI component; optional LLM generation is a distinct inference component.
+
+Endpoints: GET /api/advisor/status and POST /api/advisor/ask. Example body: {"question":"registered nursing in Texas","subject":"registered nursing","state":"TX","credential":"3","budget":5000}. The UI is Grounded Advisor. Test suite: test_grounded_advisor.py and .github/workflows/advisor.yml. No changes to the default Render build or start commands. Previous 1.7 browser test passed: https://github.com/IdrisJunaidAI/iCAPP/actions/runs/48667031837 .
+Provider documentation: https://developers.openai.com/api/docs/guides/structured-outputs .
