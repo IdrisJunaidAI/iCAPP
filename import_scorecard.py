@@ -94,7 +94,7 @@ def import_public_catalog(out=None):
                 print('iCAPP attempting Scorecard release',inst_date,prog_date,flush=True)
                 download(inst_url,a);download(prog_url,b)
                 catalog=validate(build(a,b))
-                catalog.update(institution_release=inst_date,field_release=prog_date,
+                catalog.update(provider='College Scorecard',institution_release=inst_date,field_release=prog_date,
                     institution_url=inst_url,field_url=prog_url,
                     institution_sha256=digest(a),field_sha256=digest(b))
                 write_catalog(catalog,out)
@@ -102,7 +102,88 @@ def import_public_catalog(out=None):
             except Exception as e:
                 errors.append(f'{inst_date}: {type(e).__name__}: {e}')
                 print('iCAPP import attempt failed:',errors[-1],flush=True)
-    raise RuntimeError('All official release attempts failed: '+'; '.join(errors))
+    print('Scorecard releases unavailable; switching to the separately published NCES IPEDS dataset',flush=True)
+    return import_ipeds_catalog(out)
+IPEDS_BASE = 'https://nces.ed.gov/ipeds/datacenter/data/'
+IPEDS_RELEASES = [(2025,2025),(2024,2024)]
+def ipeds_rows(path, required):
+    with zipfile.ZipFile(path) as z:
+        for name in z.namelist():
+            if not name.lower().endswith('.csv'): continue
+            with z.open(name) as raw:
+                reader = csv.DictReader(io.TextIOWrapper(raw,encoding='utf-8-sig',errors='replace',newline=''))
+                reader.fieldnames=[x.strip().upper() for x in reader.fieldnames or []]
+                if required.issubset(reader.fieldnames):
+                    yield from reader
+                    return
+    raise ValueError('Expected IPEDS CSV schema not found: '+str(required))
+def nursing_cip(value):
+    try:
+        n=float(value)
+        if not math.isfinite(n) or n<0: return ''
+        if n<100: return str(round(n*10000)).zfill(6)[:4]
+        return str(int(n)).zfill(6)[:4]
+    except (ValueError,TypeError,OverflowError): return ''
+def build_ipeds(directory, completions, charges=None):
+    schools={}
+    for r in ipeds_rows(directory,{'UNITID','INSTNM','STABBR','ICLEVEL'}):
+        state=r['STABBR']
+        if state not in STATES or code(r.get('CYACTIVE'))=='0': continue
+        uid=code(r['UNITID'])
+        level=code(r['ICLEVEL'])
+        if not uid or level not in ('1','2','3'): continue
+        schools[uid]=dict(id=uid,name=r['INSTNM'],city=r.get('CITY',''),state=state,
+            predominant=None,highest=None,level=level,ownership=code(r.get('CONTROL')),
+            tuition_in=None,tuition_out=None,enrollment=None,completion=None,nursing=[],
+            source='https://nces.ed.gov/collegenavigator/?id='+uid)
+    for r in ipeds_rows(completions,{'UNITID','CIPCODE','AWLEVEL','CTOTALT'}):
+        uid=code(r['UNITID'])
+        cip=nursing_cip(r['CIPCODE'])
+        if uid in schools and cip in ('5138','5139') and (number(r['CTOTALT']) or 0)>0:
+            entry={'cip':cip,'credential':code(r['AWLEVEL']),'credential_system':'IPEDS AWLEVEL','title':''}
+            if entry not in schools[uid]['nursing']: schools[uid]['nursing'].append(entry)
+    if charges:
+        for r in ipeds_rows(charges,{'UNITID','TUITION2','TUITION3'}):
+            uid=code(r['UNITID'])
+            if uid in schools:
+                schools[uid]['tuition_in']=number(r['TUITION2'])
+                schools[uid]['tuition_out']=number(r['TUITION3'])
+    return {'source':'https://nces.ed.gov/ipeds/use-the-data',
+            'provider':'IPEDS','tuition_year':'2023-24' if charges else None,
+            'institutions':sorted(schools.values(),key=lambda s:s['name'].casefold())}
+def import_ipeds_catalog(out):
+    errors=[]
+    with tempfile.TemporaryDirectory() as d:
+        a,b,c=Path(d)/'hd.zip',Path(d)/'completions.zip',Path(d)/'charges.zip'
+        for year,awardyear in IPEDS_RELEASES:
+            try:
+                inst_url=IPEDS_BASE+f'HD{year}.zip'
+                prog_url=IPEDS_BASE+f'C{awardyear}_A.zip'
+                print('iCAPP attempting official IPEDS fallback',year,flush=True)
+                download(inst_url,a);download(prog_url,b)
+                tuition_url=IPEDS_BASE+'IC2023_AY.zip'
+                tuition_file=None
+                try:
+                    download(tuition_url,c)
+                    tuition_file=c
+                except Exception as e:
+                    print('IPEDS historical tuition unavailable:',type(e).__name__,str(e),flush=True)
+                try:
+                    catalog=validate(build_ipeds(a,b,tuition_file))
+                except ValueError:
+                    if tuition_file is None: raise
+                    tuition_file=None
+                    catalog=validate(build_ipeds(a,b))
+                catalog.update(institution_release=f'IPEDS HD{year}',field_release=f'IPEDS C{awardyear}_A',
+                    institution_url=inst_url,field_url=prog_url,institution_sha256=digest(a),field_sha256=digest(b),
+                    tuition_url=tuition_url if tuition_file else None,tuition_sha256=digest(c) if tuition_file else None)
+                write_catalog(catalog,out)
+                return catalog
+            except Exception as e:
+                errors.append(f'{year}: {type(e).__name__}: {e}')
+                print('iCAPP IPEDS attempt failed:',errors[-1],flush=True)
+    raise RuntimeError('Official IPEDS fallback failed: '+'; '.join(errors))
+
 def main():
     p=argparse.ArgumentParser()
     p.add_argument('--institution');p.add_argument('--program')
