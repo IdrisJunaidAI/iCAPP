@@ -10,7 +10,7 @@ lines = (ROOT / 'data.js').read_text().splitlines()
 DATA = json.loads(lines[0].removeprefix('const DATA=').removesuffix(';'))
 MODEL = json.loads(lines[1].removeprefix('const MODEL=').removesuffix(';'))
 INSTITUTIONS = json.loads((ROOT / 'institutions.json').read_text())
-app = FastAPI(title='iCAPP | Intelligent College Application', version='2.2.0')
+app = FastAPI(title='iCAPP | Intelligent College Application', version='2.3.0')
 
 class Profile(BaseModel):
     model_config = ConfigDict(extra='forbid', allow_inf_nan=False)
@@ -349,3 +349,18 @@ def academic_chat(p:ChatQuestion,x_advisor_token:str=Header(default='',max_lengt
         answer=grounded_ask(AdvisorQuestion(question=p.question,generate=p.generate,**prefs),x_advisor_token)
         if notes:answer['answer']=' '.join(notes)+' '+answer['answer']
     return {**answer,'resolved_preferences':prefs,'detected_preferences':detected,'context_reused':bool(previous),'interpretation':'Deterministic interpretation of common subjects, US states, credentials and explicit budget phrases; advanced filters take precedence. Review the interpreted preferences.'}
+
+
+from fastapi.responses import JSONResponse
+import re
+
+@app.get('/api/account/config')
+def account_config():
+    url=os.getenv('ICAPP_SUPABASE_URL','').rstrip('/')
+    key=os.getenv('ICAPP_SUPABASE_PUBLISHABLE_KEY','')
+    enabled=os.getenv('ICAPP_AUTH_PILOT')=='1' and url=='https://oxgcgfhxpdkqxmvhayeq.supabase.co' and bool(re.fullmatch(r'sb_publishable_[A-Za-z0-9_-]+',key))
+    return JSONResponse({'enabled':enabled,**({'url':url,'key':key} if enabled else {}),'mode':'email_otp_pilot' if enabled else 'guest_only'},headers={'Cache-Control':'no-store'})
+
+@app.get('/account.js',include_in_schema=False)
+def account_script():
+    return FileResponse(ROOT/'account.js',media_type='application/javascript')
