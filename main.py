@@ -450,10 +450,11 @@ def career_programs(soc:str,state:str=Query('',max_length=2),credential:str=Quer
             'release':PROGRAM_INDEX['release'],'warning':CAREER_WARNING}
 
 
+from nursing_exam_policies import LABELS as EXIT_EXAM_LABELS
 from nursing_navigator import ROUTES, WARNING as NURSING_WARNING, resources as nursing_resources, matching_records
 @app.get('/api/nursing/routes')
 def nursing_routes():
-    return {'ready':PROGRAM_INDEX is not None and CATALOG is not None,'routes':[{'id':k,**v,'career':CAREER_BY_SOC.get(v['soc']) if v['soc'] else None} for k,v in ROUTES.items()],'warning':NURSING_WARNING}
+    return {'ready':PROGRAM_INDEX is not None and CATALOG is not None,'exit_exam_categories':EXIT_EXAM_LABELS,'routes':[{'id':k,**v,'career':CAREER_BY_SOC.get(v['soc']) if v['soc'] else None} for k,v in ROUTES.items()],'warning':NURSING_WARNING}
 
 @app.get('/api/nursing/resources')
 def nursing_resource_api(state:str=Query('',max_length=2)):
@@ -462,9 +463,10 @@ def nursing_resource_api(state:str=Query('',max_length=2)):
     return nursing_resources(state)
 
 @app.get('/api/nursing/search')
-def nursing_search(route:str=Query(...,max_length=20),state:str=Query('',max_length=2),q:str=Query('',max_length=100),page:int=Query(1,ge=1,le=10000)):
+def nursing_search(route:str=Query(...,max_length=20),state:str=Query('',max_length=2),q:str=Query('',max_length=100),exit_status:str=Query('',max_length=40),page:int=Query(1,ge=1,le=10000)):
     if not PROGRAM_INDEX or not CATALOG:raise HTTPException(503,'Historical program evidence unavailable.')
     state=state.upper()
     if route not in ROUTES or (state and state not in STATES):raise HTTPException(422,'Invalid route or state.')
-    records=matching_records(route,PROGRAM_INDEX,CATALOG,state,q.strip())
+    if exit_status and exit_status not in EXIT_EXAM_LABELS:raise HTTPException(422,'Invalid exit exam category.')
+    records=matching_records(route,PROGRAM_INDEX,CATALOG,state,q.strip(),exit_status)
     return {'route':ROUTES[route]['label'],'description':ROUTES[route]['description'],'total':len(records),'institution_count':len({r['id'] for r in records}),'reported_awards':sum(r['awards'] for r in records),'release':PROGRAM_INDEX['release'],'page':page,'limit':25,'results':records[(page-1)*25:page*25],'warning':NURSING_WARNING,'practice_state_note':'The institution state filter is not the intended practice jurisdiction.'}
