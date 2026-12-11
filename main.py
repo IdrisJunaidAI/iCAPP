@@ -10,7 +10,7 @@ lines = (ROOT / 'data.js').read_text().splitlines()
 DATA = json.loads(lines[0].removeprefix('const DATA=').removesuffix(';'))
 MODEL = json.loads(lines[1].removeprefix('const MODEL=').removesuffix(';'))
 INSTITUTIONS = json.loads((ROOT / 'institutions.json').read_text())
-app = FastAPI(title='iCAPP | Intelligent College Application', version='2.3.0')
+app = FastAPI(title='iCAPP | Intelligent College Application', version='2.4.0')
 
 class Profile(BaseModel):
     model_config = ConfigDict(extra='forbid', allow_inf_nan=False)
@@ -309,11 +309,11 @@ def compare_national(ids: str=Query(...,max_length=60),subject:str=Query('',max_
         s=schools[k];cost=s.get('tuition_in' if residency=='in' else 'tuition_out')
         status='not_requested' if budget is None else 'unknown' if cost is None else 'verify_zero' if cost==0 else 'within_historical_budget' if cost<=budget else 'above_before_aid'
         matches=selected[k]
-        rows.append({**s,'budget_status':status,'model_eligible':raw_features(s) is not None,
+        rows.append({**s,'outcomes':outcome_values(k),'budget_status':status,'model_eligible':raw_features(s) is not None,
           'program_match_count':len(matches) if PROGRAM_INDEX and subject.strip() else None,
           'program_matches':matches[:10],'matching_awards':sum(m['awards'] for m in matches) if PROGRAM_INDEX and subject.strip() else None})
     return {'results':rows,'provider':CATALOG.get('provider'),'tuition_year':CATALOG.get('tuition_year'),
-            'program_release':PROGRAM_INDEX['release'] if PROGRAM_INDEX else None,'subject':subject.strip(),
+            'program_release':PROGRAM_INDEX['release'] if PROGRAM_INDEX else None,'outcome_fields':OUTCOMES['fields'] if OUTCOMES else {},'subject':subject.strip(),
             'budget':budget,'residency':residency,'net_price_directory':'https://collegecost.ed.gov/net-price',
             'warning':'Historical institution tuition, not total cost or personal net price. Award records are not current program availability, accreditation or licensure. No quality or admission ranking.'}
 
@@ -365,3 +365,36 @@ def account_config():
 @app.get('/account.js',include_in_schema=False)
 def account_script():
     return FileResponse(ROOT/'account.js',media_type='application/javascript')
+
+
+# Independent federal outcomes dataset; no account access or model mutation.
+OUTCOMES=None
+try:
+    candidate=json.loads((ROOT/'outcomes.json').read_text(encoding='utf-8'))
+    if candidate['schema']==1 and candidate['provider']=='NCES IPEDS' and isinstance(candidate['records'],dict):
+        OUTCOMES=candidate
+except (OSError,ValueError,KeyError,TypeError):
+    log.info('Federal financial outcomes not available')
+
+def outcome_values(uid):
+    return OUTCOMES['records'].get(uid,{k:None for k in OUTCOMES['fields']}) if OUTCOMES else {}
+
+@app.get('/api/outcomes/status')
+def outcome_status():
+    return {'ready':OUTCOMES is not None,'provider':'NCES IPEDS','coverage':OUTCOMES['coverage'] if OUTCOMES else {},
+            'fields':OUTCOMES['fields'] if OUTCOMES else {},'sources':OUTCOMES['sources'] if OUTCOMES else {},
+            'institution_count':len(OUTCOMES['records']) if OUTCOMES else 0,
+            'catalog_count':len(CATALOG['institutions']) if CATALOG else 0,
+            'debt_earnings':'Not available in this release; no estimates substituted.'}
+
+@app.get('/api/outcomes/search')
+def outcome_search(q:str=Query('',max_length=100),state:str=Query('',max_length=2),page:int=Query(1,ge=1,le=10000)):
+    if not OUTCOMES or not CATALOG:raise HTTPException(503,'Federal outcome data not available.')
+    state=state.upper()
+    if state and state not in STATES:raise HTTPException(422,'Invalid state.')
+    q=q.strip().casefold()
+    matches=[s for s in CATALOG['institutions'] if (not state or s['state']==state) and (not q or q in s['name'].casefold() or q==s['id'])]
+    matches.sort(key=lambda s:(s['name'].casefold(),s['id']))
+    return {'total':len(matches),'page':page,'limit':25,'fields':OUTCOMES['fields'],
+      'results':[{'id':s['id'],'name':s['name'],'state':s['state'],'city':s['city'],'level':s['level'],'source':s['source'],'tuition_in':s['tuition_in'],'tuition_out':s['tuition_out'],'outcomes':outcome_values(s['id'])} for s in matches[(page-1)*25:page*25]],
+      'warning':'Historical institutional cohorts, not personal cost, aid eligibility, program graduation rates or predicted outcomes. Compare similar institution types and reporting periods.'}
