@@ -334,6 +334,10 @@ Program-specific evidence distinguishes a passing examination required for gradu
 
 See [limitations and corrective action register](LIMITATIONS.md), [source-specific policy records](nursing_exam_policies.py), and official school links in the application. Existing data, machine learning model, private authentication and financial outcomes are unchanged. No new infrastructure costs.
 
+## Version 2.7 staging: Scholarship Intelligence
+
+A curated, sponsor-sourced funding discovery pilot with six records covering individual awards, directories, grants and a research resource. Search by keyword, geography, education pathway, funding type and documented cycle status. Closed cycles remain closed and missing deadlines remain unverified; the snapshot does not assert that any application is currently open. Published maximum award amounts are not promised funding and are not subtracted from net price. No personal eligibility assessment, data storage, application submission or new infrastructure. Sponsor and application links are provided for human verification. Source review: December 10, 2026. API: GET /api/scholarships/status and GET /api/scholarships/search. Five Python tests and browser checks added; release evidence pending. Production remains Version 2.6 until regression and release gates pass.
+
 ## Developer and skills demonstrated
 
 [![LinkedIn: Idris Junaid](https://img.shields.io/badge/LinkedIn-Idris%20Junaid-0A66C2?logo=linkedin)](https://www.linkedin.com/in/idris-junaid-045b1b1bb/) [![Academic email: HCC](https://img.shields.io/badge/Academic%20email-HCC-096d65?logo=gmail)](mailto:W218521261@student.hccs.edu)
