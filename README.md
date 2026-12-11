@@ -8,14 +8,6 @@ iCAPP (Intelligent College Application) is an intelligent college application an
 
 [![Validated release 2.4: 55 tests passed](https://img.shields.io/badge/Validated%20release-55%20tests%20passed-brightgreen)](https://github.com/IdrisJunaidAI/iCAPP/actions/runs/48684505789) [![Application and account validation](https://github.com/IdrisJunaidAI/iCAPP/actions/workflows/accounts.yml/badge.svg?branch=main)](https://github.com/IdrisJunaidAI/iCAPP/actions/workflows/accounts.yml)
 
-[![LinkedIn: Idris Junaid](https://img.shields.io/badge/LinkedIn-Idris%20Junaid-0A66C2?logo=linkedin)](https://www.linkedin.com/in/idris-junaid-045b1b1bb/) [![Academic email: HCC](https://img.shields.io/badge/Academic%20email-HCC-096d65?logo=gmail)](mailto:W218521261@student.hccs.edu)
-
-**Skills demonstrated**
-
-![Skill: Python](https://img.shields.io/badge/Skill-Python-3776AB?logo=python) ![Skill: FastAPI](https://img.shields.io/badge/Skill-FastAPI-009688?logo=fastapi) ![Skill: JavaScript](https://img.shields.io/badge/Skill-JavaScript-F7DF1E?logo=javascript) ![Skill: Machine learning](https://img.shields.io/badge/Skill-Machine%20learning-2563eb?logo=scikitlearn) ![Skill: K Means](https://img.shields.io/badge/Skill-K%20Means-2563eb) ![Skill: Nearest Neighbors](https://img.shields.io/badge/Skill-Nearest%20Neighbors-2563eb) ![Skill: Federal data ETL](https://img.shields.io/badge/Skill-Federal%20data%20ETL-096d65) ![Skill: Evidence retrieval](https://img.shields.io/badge/Skill-Evidence%20retrieval-096d65) ![Skill: PostgreSQL](https://img.shields.io/badge/Skill-PostgreSQL-4169E1?logo=postgresql) ![Skill: Supabase Auth & RLS](https://img.shields.io/badge/Skill-Supabase%20Auth%20%26%20RLS-3FCF8E?logo=supabase) ![Skill: GitHub Actions](https://img.shields.io/badge/Skill-GitHub%20Actions-2088FF?logo=githubactions) ![Skill: Playwright](https://img.shields.io/badge/Skill-Playwright-2EAD33?logo=playwright) ![Skill: Render deployment](https://img.shields.io/badge/Skill-Render%20deployment-46E3B7?logo=render) ![Skill: Human in the Loop](https://img.shields.io/badge/Skill-Human%20in%20the%20Loop-143450) ![Skill: AI governance](https://img.shields.io/badge/Skill-AI%20governance-143450) ![Skill: Responsive UX](https://img.shields.io/badge/Skill-Responsive%20UX-143450)
-
-**Developer:** Idris Junaid | [LinkedIn](https://www.linkedin.com/in/idris-junaid-045b1b1bb/) | [Academic email](mailto:W218521261@student.hccs.edu)
-
 **Validation evidence:** 55 Python tests, JavaScript account/workspace tests and both browser suites passed for the final 2.4 staging commit. [Exact validation run](https://github.com/IdrisJunaidAI/iCAPP/actions/runs/48684505789). Private account pilot and cloud save were independently verified in 2.3; public signup remains disabled. Validation does not imply independent security certification or a usability study.
 
 
@@ -317,3 +309,13 @@ Measured coverage: 5,511 institutions have a record in at least one archive; 5,1
 The independent College Scorecard debt and earnings retrieval attempted three official institution archives, each returning HTTP 403. No debt or earnings artifact was generated. These measures remain unavailable in this release; no synthetic substitute or salary guarantee. Retrieval evidence: https://github.com/IdrisJunaidAI/iCAPP/actions/runs/48684358682 . Official additional source: https://collegescorecard.ed.gov/ .
 
 No changes to the trained model artifact, national catalog, Supabase schema, account client, or production account environment variables. Private authentication remains invitation-only. Account and guest regression tests are part of the release validation workflow. No new infrastructure or paid services.
+
+## Developer and skills demonstrated
+
+[![LinkedIn: Idris Junaid](https://img.shields.io/badge/LinkedIn-Idris%20Junaid-0A66C2?logo=linkedin)](https://www.linkedin.com/in/idris-junaid-045b1b1bb/) [![Academic email: HCC](https://img.shields.io/badge/Academic%20email-HCC-096d65?logo=gmail)](mailto:W218521261@student.hccs.edu)
+
+**Skills demonstrated**
+
+![Skill: Python](https://img.shields.io/badge/Skill-Python-3776AB?logo=python) ![Skill: FastAPI](https://img.shields.io/badge/Skill-FastAPI-009688?logo=fastapi) ![Skill: JavaScript](https://img.shields.io/badge/Skill-JavaScript-F7DF1E?logo=javascript) ![Skill: Machine learning](https://img.shields.io/badge/Skill-Machine%20learning-2563eb?logo=scikitlearn) ![Skill: K Means](https://img.shields.io/badge/Skill-K%20Means-2563eb) ![Skill: Nearest Neighbors](https://img.shields.io/badge/Skill-Nearest%20Neighbors-2563eb) ![Skill: Federal data ETL](https://img.shields.io/badge/Skill-Federal%20data%20ETL-096d65) ![Skill: Evidence retrieval](https://img.shields.io/badge/Skill-Evidence%20retrieval-096d65) ![Skill: PostgreSQL](https://img.shields.io/badge/Skill-PostgreSQL-4169E1?logo=postgresql) ![Skill: Supabase Auth & RLS](https://img.shields.io/badge/Skill-Supabase%20Auth%20%26%20RLS-3FCF8E?logo=supabase) ![Skill: GitHub Actions](https://img.shields.io/badge/Skill-GitHub%20Actions-2088FF?logo=githubactions) ![Skill: Playwright](https://img.shields.io/badge/Skill-Playwright-2EAD33?logo=playwright) ![Skill: Render deployment](https://img.shields.io/badge/Skill-Render%20deployment-46E3B7?logo=render) ![Skill: Human in the Loop](https://img.shields.io/badge/Skill-Human%20in%20the%20Loop-143450) ![Skill: AI governance](https://img.shields.io/badge/Skill-AI%20governance-143450) ![Skill: Responsive UX](https://img.shields.io/badge/Skill-Responsive%20UX-143450)
+
+**Developer:** Idris Junaid | [LinkedIn](https://www.linkedin.com/in/idris-junaid-045b1b1bb/) | [Academic email](mailto:W218521261@student.hccs.edu)
