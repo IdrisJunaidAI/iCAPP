@@ -165,4 +165,25 @@ class GovernanceTests(unittest.TestCase):
         self.assertTrue(all(r['id']=='225423' for r in d['results']))
         self.assertEqual(c.get('/api/nursing/search',params={'route':'adn','page':10000}).json()['results'],[])
         self.assertEqual(c.get('/api/nursing/search',params={'route':'adn','page':0}).status_code,422)
+    def test_nursing_exit_exam_evidence(self):
+        c=TestClient(app)
+        from nursing_exam_policies import POLICIES
+        from main import PROGRAM_INDEX
+        for uid,cip,credential in POLICIES:
+            self.assertTrue(any(r[0]==uid and r[1]==credential for r in PROGRAM_INDEX['groups'][cip]))
+        def lookup(route,uid):
+            d=c.get('/api/nursing/search',params={'route':route,'q':uid}).json()
+            self.assertTrue(d['results'])
+            return d['results'][0]['exit_exam']
+        self.assertEqual(lookup('adn','222992')['status'],'required_threshold_unknown')
+        self.assertEqual(lookup('practical','228608')['status'],'course_graded')
+        self.assertEqual(lookup('bsn','134079')['status'],'pass_required')
+        self.assertEqual(lookup('adn','483814')['status'],'no_pass_gate')
+        self.assertEqual(lookup('adn','225423')['status'],'unverified')
+        self.assertEqual(lookup('bsn','222992')['status'],'unverified')
+        p=c.get('/api/nursing/search',params={'route':'adn','exit_status':'no_pass_gate'}).json()
+        self.assertTrue(p['results'])
+        self.assertTrue(all(r['exit_exam']['status']=='no_pass_gate' and r['exit_exam']['source'] for r in p['results']))
+        self.assertEqual(c.get('/api/nursing/search',params={'route':'adn','exit_status':'no_exam'}).json()['total'],0)
+        self.assertEqual(c.get('/api/nursing/search',params={'route':'adn','exit_status':'invalid'}).status_code,422)
 if __name__=='__main__':unittest.main()
