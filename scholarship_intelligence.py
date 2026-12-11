@@ -8,10 +8,10 @@ WARNING = ("Curated source snapshot, not live availability or a complete funding
            "No eligibility decision, funding guarantee or automatic application.")
 RECORDS = (
     dict(id="hcc-foundation", name="HCC Foundation Scholarships", sponsor="Houston City College Foundation",
-         kind="scholarship_directory", scope="TX", pathway="community_college", cycle="Fall 2026",
-         source="https://www.hccsfoundation.org/scholarships", application="https://hccsfoundation.academicworks.com/",
-         opens="2026-06-15", closes=None, status="unverified", maximum=None, min_gpa=None,
-         terms="Application directory for HCC students; individual awards have different requirements. The cited notice covers Fall 2026, not a confirmed 2027 cycle."),
+         kind="scholarship_directory", scope="TX", pathway="community_college", cycle="2026-2027",
+         source="https://site.hccsfoundation.org/scholarship-application/", application="https://hccsfoundation.academicworks.com/",
+         opens="2026-06-15", closes="2026-12-15", status="published_window", maximum=None, min_gpa=2.0,
+         terms="Application directory for HCC students; individual awards have different requirements. Published application cycle covers Fall 2026, Spring 2027 and Summer 2027. General criteria include an active HCC student account, cumulative GPA of at least 2.0 and, for awards with minimum hours, at least six credits; individual awards vary."),
     dict(id="cooke-transfer", name="Cooke Undergraduate Transfer Scholarship", sponsor="Jack Kent Cooke Foundation",
          kind="scholarship", scope="US", pathway="transfer", cycle="Fall 2027",
          source="https://www.jkcf.org/our-scholarships/undergraduate-transfer-scholarship/how-to-apply/",
@@ -44,11 +44,13 @@ RECORDS = (
 )
 
 def deadline_status(record, today):
-    # No open classification from missing dates or an old source snapshot.
+    # A published window is not live availability; unknown dates cannot imply an open window.
     if record["status"] == "closed":
         return "closed"
     if record["closes"] and date.fromisoformat(record["closes"]) < today:
         return "closed"
+    if record["status"] == "published_window" and record["opens"] and record["closes"] and date.fromisoformat(record["opens"]) <= today <= date.fromisoformat(record["closes"]):
+        return "published_window"
     return "unverified"
 
 def discover(q="", scope="", pathway="", kind="", status="", today=None):
@@ -82,6 +84,6 @@ def scholarship_search(q: str = Query("", max_length=120),
                        scope: str = Query("", pattern=r"^(|TX|US)$"),
                        pathway: str = Query("", pattern=r"^(|community_college|transfer|nursing)$"),
                        kind: str = Query("", pattern=r"^(|scholarship|scholarship_directory|service_scholarship|grant|resource)$"),
-                       status: str = Query("", pattern=r"^(|closed|unverified)$")):
+                       status: str = Query("", pattern=r"^(|closed|unverified|published_window)$")):
     matches = discover(q, scope, pathway, kind, status)
     return {"total": len(matches), "results": matches, "reviewed": REVIEWED, "warning": WARNING}
