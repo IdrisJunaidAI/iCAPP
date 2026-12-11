@@ -9,7 +9,7 @@ STEPS = {
  "programs": ("Discover academic programs","Academic Program Intelligence","Review historical awards and verify current programs."),
  "colleges": ("Discover colleges","Nationwide Discovery","Explore institutions and published tuition; verify exact charges."),
  "careers": ("Explore career pathways","Career Pathways","Review national occupation evidence and related academic fields."),
- "nursing": ("Verify nursing pathways","Nursing Navigator","Verify exact credential, board approval, accreditation and policy."),
+ "nursing": ("Verify nursing pathways","Nursing Navigator","If pursuing nursing, verify exact credential, board approval, accreditation and policy; other health sciences programs have separate requirements."),
  "transfer": ("Review transfer pathways","Transfer Intelligence","Request official credit and degree applicability evaluation."),
  "compare": ("Compare reviewed colleges","Compare Colleges","Choose institutions to compare; historical metrics are not personal outcomes."),
  "outcomes": ("Review financial outcomes","Financial Outcomes","Compare reported institutional cohorts and missing measures."),
