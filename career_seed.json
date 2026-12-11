@@ -1,0 +1,208 @@
+{
+  "source": "https://www.bls.gov/emp/tables/occupational-projections-and-characteristics.htm",
+  "wage_year": 2025,
+  "projection_period": "2025–35",
+  "mode": "selected occupations from BLS Table 1.2",
+  "records": [
+    {
+      "soc": "29-1141",
+      "title": "Registered nurses",
+      "wage": 97550,
+      "growth": 5.6,
+      "openings": 180800,
+      "education": "Bachelor's degree",
+      "experience": "None",
+      "training": "None",
+      "cips": [
+        "513801"
+      ],
+      "aliases": "rn registered nurse nursing",
+      "mapping": "editorial exploration"
+    },
+    {
+      "soc": "29-2061",
+      "title": "Licensed practical and licensed vocational nurses",
+      "wage": 64400,
+      "growth": 3,
+      "openings": 51800,
+      "education": "Postsecondary nondegree award",
+      "experience": "None",
+      "training": "None",
+      "cips": [
+        "513901"
+      ],
+      "aliases": "lpn lvn practical nursing vocational nursing",
+      "mapping": "editorial exploration"
+    },
+    {
+      "soc": "31-1131",
+      "title": "Nursing assistants",
+      "wage": 42260,
+      "growth": 2.6,
+      "openings": 196200,
+      "education": "Postsecondary nondegree award",
+      "experience": "None",
+      "training": "None",
+      "cips": [
+        "513902"
+      ],
+      "aliases": "cna nurse aide",
+      "mapping": "editorial exploration"
+    },
+    {
+      "soc": "29-1171",
+      "title": "Nurse practitioners",
+      "wage": 132300,
+      "growth": 41,
+      "openings": 29400,
+      "education": "Master's degree",
+      "experience": "None",
+      "training": "None",
+      "cips": [
+        "513805"
+      ],
+      "aliases": "np advanced practice nursing",
+      "mapping": "editorial exploration"
+    },
+    {
+      "soc": "15-1252",
+      "title": "Software developers",
+      "wage": 135980,
+      "growth": 10.2,
+      "openings": 95300,
+      "education": "Bachelor's degree",
+      "experience": "None",
+      "training": "None",
+      "cips": [
+        "110701",
+        "140903"
+      ],
+      "aliases": "software engineer programming",
+      "mapping": "editorial exploration"
+    },
+    {
+      "soc": "15-2051",
+      "title": "Data scientists",
+      "wage": 120230,
+      "growth": 34.6,
+      "openings": 24800,
+      "education": "Bachelor's degree",
+      "experience": "None",
+      "training": "None",
+      "cips": [
+        "307001",
+        "110102",
+        "270501"
+      ],
+      "aliases": "data science artificial intelligence machine learning",
+      "mapping": "editorial exploration"
+    },
+    {
+      "soc": "15-1212",
+      "title": "Information security analysts",
+      "wage": 129180,
+      "growth": 21,
+      "openings": 14100,
+      "education": "Bachelor's degree",
+      "experience": "Less than 5 years",
+      "training": "None",
+      "cips": [
+        "111003"
+      ],
+      "aliases": "cybersecurity information security",
+      "mapping": "editorial exploration"
+    },
+    {
+      "soc": "15-1221",
+      "title": "Computer and information research scientists",
+      "wage": 140300,
+      "growth": 21.8,
+      "openings": 2900,
+      "education": "Master's degree",
+      "experience": "None",
+      "training": "None",
+      "cips": [
+        "110701",
+        "110102"
+      ],
+      "aliases": "artificial intelligence computer science research",
+      "mapping": "editorial exploration"
+    },
+    {
+      "soc": "13-2011",
+      "title": "Accountants and auditors",
+      "wage": 83680,
+      "growth": 5,
+      "openings": 115300,
+      "education": "Bachelor's degree",
+      "experience": "None",
+      "training": "None",
+      "cips": [
+        "520301"
+      ],
+      "aliases": "accounting finance auditor",
+      "mapping": "editorial exploration"
+    },
+    {
+      "soc": "29-2034",
+      "title": "Radiologic technologists and technicians",
+      "wage": 80110,
+      "growth": 5,
+      "openings": 13000,
+      "education": "Associate's degree",
+      "experience": "None",
+      "training": "None",
+      "cips": [
+        "510907"
+      ],
+      "aliases": "radiology radiography imaging",
+      "mapping": "editorial exploration"
+    },
+    {
+      "soc": "29-2032",
+      "title": "Diagnostic medical sonographers",
+      "wage": 96590,
+      "growth": 13.9,
+      "openings": 6000,
+      "education": "Associate's degree",
+      "experience": "None",
+      "training": "None",
+      "cips": [
+        "510910"
+      ],
+      "aliases": "ultrasound sonography",
+      "mapping": "editorial exploration"
+    },
+    {
+      "soc": "49-9021",
+      "title": "Heating, air conditioning, and refrigeration mechanics and installers",
+      "wage": 61010,
+      "growth": 10.9,
+      "openings": 40600,
+      "education": "Postsecondary nondegree award",
+      "experience": "None",
+      "training": "Long-term on-the-job training",
+      "cips": [
+        "470201"
+      ],
+      "aliases": "hvac refrigeration trades",
+      "mapping": "editorial exploration"
+    },
+    {
+      "soc": "15-1231",
+      "title": "Computer network support specialists",
+      "wage": 76220,
+      "growth": 1.5,
+      "openings": 9000,
+      "education": "Associate's degree",
+      "experience": "None",
+      "training": "Moderate-term on-the-job training",
+      "cips": [
+        "110901",
+        "111001"
+      ],
+      "aliases": "network support information technology",
+      "mapping": "editorial exploration"
+    }
+  ]
+}

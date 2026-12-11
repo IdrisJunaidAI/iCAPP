@@ -10,7 +10,7 @@ lines = (ROOT / 'data.js').read_text().splitlines()
 DATA = json.loads(lines[0].removeprefix('const DATA=').removesuffix(';'))
 MODEL = json.loads(lines[1].removeprefix('const MODEL=').removesuffix(';'))
 INSTITUTIONS = json.loads((ROOT / 'institutions.json').read_text())
-app = FastAPI(title='iCAPP | Intelligent College Application', version='2.4.0')
+app = FastAPI(title='iCAPP | Intelligent College Application', version='2.5.0')
 
 class Profile(BaseModel):
     model_config = ConfigDict(extra='forbid', allow_inf_nan=False)
@@ -398,3 +398,53 @@ def outcome_search(q:str=Query('',max_length=100),state:str=Query('',max_length=
     return {'total':len(matches),'page':page,'limit':25,'fields':OUTCOMES['fields'],
       'results':[{'id':s['id'],'name':s['name'],'state':s['state'],'city':s['city'],'level':s['level'],'source':s['source'],'tuition_in':s['tuition_in'],'tuition_out':s['tuition_out'],'outcomes':outcome_values(s['id'])} for s in matches[(page-1)*25:page*25]],
       'warning':'Historical institutional cohorts, not personal cost, aid eligibility, program graduation rates or predicted outcomes. Compare similar institution types and reporting periods.'}
+
+
+# Career data are separate public, non-personal evidence. No changes to model or cloud schema.
+CAREERS=None
+try:
+    candidate=json.loads((ROOT/'careers.json').read_text(encoding='utf-8'))
+    if candidate['schema']==1 and candidate['wage_year']==2025 and candidate['projection_period']=='2025–35' and isinstance(candidate['records'],list):
+        CAREERS=candidate
+except (OSError,ValueError,KeyError,TypeError):
+    log.info('Career evidence not available')
+CAREER_BY_SOC={r['soc']:r for r in CAREERS['records']} if CAREERS else {}
+CAREER_WARNING='National occupation medians are not graduate or starting salaries. Projections are not guarantees. Linked academic fields are exploratory; historical awards do not establish current availability, professional licensure or eligibility.'
+
+@app.get('/api/careers/status')
+def career_status():
+    return {'ready':CAREERS is not None,'occupation_count':len(CAREER_BY_SOC),
+            'mapped_count':sum(bool(r['cips']) for r in CAREER_BY_SOC.values()),
+            'wage_year':CAREERS['wage_year'] if CAREERS else None,
+            'projection_period':CAREERS['projection_period'] if CAREERS else None,
+            'sources':CAREERS['sources'] if CAREERS else {},'warning':CAREER_WARNING}
+
+@app.get('/api/careers/search')
+def career_search(q:str=Query('',max_length=100),page:int=Query(1,ge=1,le=10000)):
+    if not CAREERS:raise HTTPException(503,'Career evidence unavailable.')
+    q=q.strip().casefold()
+    terms=q.split()
+    matches=[r for r in CAREER_BY_SOC.values() if not q or q==r['soc'] or all(t in (r['title']+' '+r['aliases']).casefold() for t in terms)]
+    matches.sort(key=lambda r:(0 if q==r['soc'] or q==r['title'].casefold() else 1,r['title'].casefold(),r['soc']))
+    return {'total':len(matches),'page':page,'limit':20,'results':matches[(page-1)*20:page*20],
+            'wage_year':CAREERS['wage_year'],'projection_period':CAREERS['projection_period'],'warning':CAREER_WARNING}
+
+@app.get('/api/careers/{soc}/programs')
+def career_programs(soc:str,state:str=Query('',max_length=2),credential:str=Query('',max_length=2),page:int=Query(1,ge=1,le=10000)):
+    if not CAREERS or not PROGRAM_INDEX or not CATALOG:raise HTTPException(503,'Career or academic evidence unavailable.')
+    career=CAREER_BY_SOC.get(soc)
+    if career is None:raise HTTPException(404,'Occupation not in current snapshot.')
+    state=state.upper()
+    if (state and state not in STATES) or (credential and credential not in AWARDS):raise HTTPException(422,'Invalid state or credential.')
+    schools={s['id']:s for s in CATALOG['institutions']}
+    records=[]
+    for cip in career['cips']:
+        for uid,lev,n in PROGRAM_INDEX['groups'].get(cip,[]):
+            s=schools.get(uid)
+            if not s or (state and s['state']!=state) or (credential and lev!=credential):continue
+            records.append({'id':uid,'name':s['name'],'city':s['city'],'state':s['state'],'cip':cip,'credential':lev,
+              'credential_label':AWARDS[lev],'awards':n,'source':s['source'],'tuition_in':s['tuition_in'],'tuition_out':s['tuition_out']})
+    records.sort(key=lambda r:(r['name'].casefold(),r['cip'],r['credential']))
+    return {'occupation':career['title'],'mapping':career['mapping'],'cips':career['cips'],'total':len(records),
+            'institution_count':len({r['id'] for r in records}),'page':page,'limit':25,'results':records[(page-1)*25:page*25],
+            'release':PROGRAM_INDEX['release'],'warning':CAREER_WARNING}
