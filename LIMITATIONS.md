@@ -17,6 +17,9 @@ Reviewed 2026-12-10. This is an academic research prototype and invitation-only 
 
 | SCH-01 | Six curated records are not national award coverage; no live availability or personal eligibility assessment | Source links, review date, separate funding types and conservative closed/unverified/published-window cycle status; null unknown award amounts and deadlines | Expand official sponsor coverage, verify current award cycles, assess browser and account regressions, and obtain review before promoting |
 
+| TR-01 | Selected sending institution listings, no signed agreement or course-level evaluation dataset | Explicit scope, official sources, unknown credit totals, no extrapolation | Verify current agreement and receiving major/campus/catalog, expand source coverage, validate independently before any credit evaluation feature |
+| TR-02 | Accepted credit may not satisfy degree requirements | Separate accepted/applicable arithmetic, missing values remain null, no automated estimates | Review official transcript evaluation with receiving advisor; no student records in repository |
+
 ## Offline recovery procedure
 
 Use only authentic publisher files downloaded through permitted access. Do not bypass access controls. Keep source files and publisher release metadata for audit. On a separate branch, install openpyxl and run:
