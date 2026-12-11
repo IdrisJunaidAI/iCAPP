@@ -15,6 +15,8 @@ Reviewed 2026-12-10. This is an academic research prototype and invitation-only 
 | AUTH-01 | Invitation-only sign-in pilot; public signup disabled | Owner-scoped workspace RLS, memory-only sessions, explicit cloud save; guest mode preserved | Independent security review and expanded live account acceptance; test recovery and all record types; policy and abuse controls before public launch |
 | OPS-01 | Free-tier service availability and external data access limitations | No added paid services; reproducible data snapshots and CI | Review hosting uptime, cold starts, quotas, monitoring and budget before wider release |
 
+| SCH-01 | Six curated records are not national award coverage; no live availability or personal eligibility assessment | Source links, review date, separate funding types and conservative closed/unverified cycle status; null unknown award amounts and deadlines | Expand official sponsor coverage, verify current award cycles, assess browser and account regressions, and obtain review before promoting |
+
 ## Offline recovery procedure
 
 Use only authentic publisher files downloaded through permitted access. Do not bypass access controls. Keep source files and publisher release metadata for audit. On a separate branch, install openpyxl and run:
