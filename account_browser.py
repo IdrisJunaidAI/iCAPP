@@ -18,13 +18,13 @@ def main():
             uid='00000000-0000-4000-8000-000000000001'
             cloud=[]
             provider='https://oxgcgfhxpdkqxmvhayeq.supabase.co'
-            page.route('**/api/account/config',lambda r:r.fulfill(json={'enabled':True,'url':provider,'key':'sb_publishable_mock'}))
+            page.route('**/api/account/config',lambda r:r.fulfill(json={'enabled':True,'url':provider,'key':'sb_publishable_mock','mode':'email_password_pilot'}))
             def mock(route):
                 req=route.request; path=req.url[len(provider):];method=req.method
                 headers={'access-control-allow-origin':'*','access-control-allow-headers':'apikey,content-type,authorization,prefer','access-control-allow-methods':'GET,POST,PATCH,DELETE,OPTIONS'}
                 if method=='OPTIONS':return route.fulfill(status=204,headers=headers)
                 if path=='/auth/v1/otp':data={}
-                elif path=='/auth/v1/verify':data={'access_token':'mock-access','expires_in':3600,'user':{'id':uid}}
+                elif path=='/auth/v1/token?grant_type=password':data={'access_token':'mock-access','expires_in':3600,'user':{'id':uid}}
                 elif path=='/auth/v1/user':data={'id':uid,'email_confirmed_at':'2026-12-10T00:00:00Z','is_anonymous':False}
                 elif path.startswith('/auth/v1/logout'):return route.fulfill(status=204,headers=headers)
                 elif path.startswith('/rest/v1/student_workspaces'):
@@ -44,10 +44,10 @@ def main():
             expect(page.locator('#accountGuest')).to_be_visible()
             def login():
                 page.locator('#accountEmail').fill('pilot@example.invalid')
-                page.locator('#accountSend').click()
-                expect(page.locator('#accountVerifyBox')).to_be_visible()
-                page.locator('#accountCode').fill('123456')
-                page.locator('#accountVerify').click()
+                expect(page.locator('#accountOtpBox')).to_be_hidden()
+                page.locator('#accountPassword').fill('mock-only-password')
+                page.locator('#accountPasswordSignIn').click()
+                expect(page.locator('#accountPassword')).to_have_value('')
                 expect(page.locator('#accountMember')).to_be_visible()
             login()
             page.get_by_role('button',name='Application Planner',exact=True).click()
@@ -79,7 +79,7 @@ def main():
             assert not errors,errors
             assert page.evaluate("!JSON.stringify(localStorage).includes('mock-access')")
             browser.close()
-        print('Mock account browser test passed: OTP interface, isolated guest/account, cloud save/reload/delete and logout.')
+        print('Mock account browser test passed: password interface, isolated guest/account, cloud save/reload/delete and logout.')
     finally:
         server.terminate();server.wait(timeout=10)
 if __name__=='__main__':main()
