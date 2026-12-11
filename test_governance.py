@@ -5,7 +5,7 @@ from governance import quality_snapshot
 class GovernanceTests(unittest.TestCase):
     def test_release_quality(self):
         d=TestClient(app).get('/api/governance/quality').json()
-        self.assertEqual(d['application_version'],'2.2.0')
+        self.assertEqual(d['application_version'],'2.3.0')
         self.assertEqual(d['catalog_count'],len(CATALOG['institutions']))
         self.assertEqual(d['model_eligible'],REAL_MODEL['complete_count'])
         self.assertEqual(d['missing_tuition'],sum(x['tuition_in'] is None or x['tuition_out'] is None for x in CATALOG['institutions']))
@@ -50,4 +50,22 @@ class GovernanceTests(unittest.TestCase):
         zero=next(s for s in CATALOG['institutions'] if s['tuition_in']==0)
         p=c.get('/api/national/compare',params={'ids':missing['id']+','+zero['id'],'budget':1000}).json()
         self.assertEqual([s['budget_status'] for s in p['results']],['unknown','verify_zero'])
+    def test_auth_disabled_by_default(self):
+        from unittest.mock import patch
+        import os
+        with patch.dict(os.environ,{'ICAPP_AUTH_PILOT':'0','ICAPP_SUPABASE_URL':'','ICAPP_SUPABASE_PUBLISHABLE_KEY':''}):
+            r=TestClient(app).get('/api/account/config')
+            self.assertEqual(r.json(),{'enabled':False,'mode':'guest_only'})
+            self.assertEqual(r.headers['cache-control'],'no-store')
+    def test_auth_rejects_privileged_key(self):
+        from unittest.mock import patch
+        import os
+        with patch.dict(os.environ,{'ICAPP_AUTH_PILOT':'1','ICAPP_SUPABASE_URL':'https://oxgcgfhxpdkqxmvhayeq.supabase.co','ICAPP_SUPABASE_PUBLISHABLE_KEY':'sb_secret_test'}):
+            self.assertFalse(TestClient(app).get('/api/account/config').json()['enabled'])
+    def test_auth_pilot_config(self):
+        from unittest.mock import patch
+        import os
+        with patch.dict(os.environ,{'ICAPP_AUTH_PILOT':'1','ICAPP_SUPABASE_URL':'https://oxgcgfhxpdkqxmvhayeq.supabase.co','ICAPP_SUPABASE_PUBLISHABLE_KEY':'sb_publishable_test'}):
+            self.assertTrue(TestClient(app).get('/api/account/config').json()['enabled'])
+        self.assertEqual(TestClient(app).get('/account.js').status_code,200)
 if __name__=='__main__':unittest.main()
