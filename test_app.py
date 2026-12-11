@@ -225,5 +225,16 @@ class IntegratedMVPTests(unittest.TestCase):
         self.assertEqual(set(d),{'version','ready','modules','ready_count','total','warning'})
         self.assertTrue(all(set(r)=={'id','label','ready','count','unit'} for r in d['modules']))
 
+class FooterAttributionTests(unittest.TestCase):
+    def test_global_footer_and_print(self):
+        client=TestClient(app)
+        html=client.get('/').text
+        self.assertIn('id="siteFooter"',html)
+        self.assertIn('© 2026 Idris Junaid (IdrisJunaid). All rights reserved.',html)
+        self.assertIn('href="https://www.linkedin.com/in/idris-junaid-045b1b1bb/"',html)
+        self.assertIn('href="mailto:W218521261@student.hccs.edu"',html)
+        self.assertIn('id="footerPrint"',html)
+        self.assertIn('@media print',client.get('/design.css').text)
+
 if __name__ == '__main__':
     unittest.main()
