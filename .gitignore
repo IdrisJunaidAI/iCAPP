@@ -2,3 +2,9 @@ __pycache__/
 .venv/
 .pytest_cache/
 .env
+
+# Local environment overrides and development artifacts
+.env.*
+!.env.example
+playwright-report/
+test-results/
