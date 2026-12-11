@@ -90,7 +90,7 @@ def main():
             page.get_by_role('button',name='Application Planner',exact=True).click()
             expect(page.locator('#tasks input').first).to_be_checked()
             page.get_by_role('button',name='Quality and Governance',exact=True).click()
-            expect(page.locator('#qualityStatus')).to_contain_text('2.6.0')
+            expect(page.locator('#qualityStatus')).to_contain_text('2.7.0')
             expect(page.locator('#qualityChecks')).to_contain_text('ML-01 · PASS')
             expect(page.locator('#workspaceEvents')).to_contain_text('accepted')
             expect(page.locator('#workspaceEvents')).to_contain_text('rejected')
