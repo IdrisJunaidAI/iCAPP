@@ -501,7 +501,7 @@ def integrated_status():
     return {'version':app.version, **module_summary([
         ('colleges','College discovery',n['ready'],n['count'],'institutions'),
         ('programs','Academic programs',p['ready'] and n['ready'],p['records'],'historical award records'),
-        ('ml','Institutional machine learning',REAL_MODEL is not None,None,'descriptive model'),
+        ('ml','Institutional machine learning',REAL_MODEL is not None and CATALOG is not None,None,'descriptive model'),
         ('outcomes','Financial outcomes',f['ready'] and n['ready'],f['institution_count'],'institutions'),
         ('careers','Career pathways',c['ready'],c['occupation_count'],'occupations'),
         ('nursing','Nursing navigator',nurse['ready'],len(nurse['routes']),'routes'),
