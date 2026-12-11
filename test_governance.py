@@ -5,7 +5,7 @@ from governance import quality_snapshot
 class GovernanceTests(unittest.TestCase):
     def test_release_quality(self):
         d=TestClient(app).get('/api/governance/quality').json()
-        self.assertEqual(d['application_version'],'2.4.0')
+        self.assertEqual(d['application_version'],'2.5.0')
         self.assertEqual(d['catalog_count'],len(CATALOG['institutions']))
         self.assertEqual(d['model_eligible'],REAL_MODEL['complete_count'])
         self.assertEqual(d['missing_tuition'],sum(x['tuition_in'] is None or x['tuition_out'] is None for x in CATALOG['institutions']))
@@ -101,4 +101,34 @@ class GovernanceTests(unittest.TestCase):
         self.assertIsNone(numeric('-2'))
         self.assertIsNone(numeric('101',True))
         self.assertEqual(numeric('0',True),0)
+    def test_career_evidence_and_crosswalk(self):
+        from main import CAREERS,CAREER_BY_SOC,PROGRAM_INDEX
+        c=TestClient(app)
+        d=c.get('/api/careers/status').json()
+        self.assertTrue(d['ready'])
+        self.assertEqual(d['occupation_count'],len(CAREER_BY_SOC))
+        self.assertEqual(d['wage_year'],2025)
+        self.assertEqual(d['mapped_count'],sum(bool(r['cips']) for r in CAREER_BY_SOC.values()))
+        self.assertTrue(all(set(r['cips'])<=set(PROGRAM_INDEX['groups']) for r in CAREER_BY_SOC.values()))
+        rn=c.get('/api/careers/search',params={'q':'29-1141'}).json()['results'][0]
+        self.assertEqual(rn['wage'],97550)
+        self.assertEqual(rn['growth'],5.6)
+        self.assertEqual(rn['openings'],180800)
+        self.assertIn('513801',rn['cips'])
+        self.assertIn('official',CAREERS['sources']['crosswalk']['mode'])
+    def test_career_program_linkage(self):
+        c=TestClient(app)
+        p=c.get('/api/careers/29-1141/programs',params={'state':'TX','credential':'3'}).json()
+        self.assertGreater(p['total'],0)
+        self.assertTrue(all(r['state']=='TX' and r['credential']=='3' and r['cip'] in p['cips'] for r in p['results']))
+        self.assertIn('licensure',p['warning'])
+        self.assertEqual(c.get('/api/careers/00-0000/programs').status_code,404)
+        self.assertEqual(c.get('/api/careers/29-1141/programs',params={'state':'XX'}).status_code,422)
+        self.assertEqual(c.get('/api/careers/29-1141/programs',params={'credential':'99'}).status_code,422)
+    def test_career_search_and_pagination(self):
+        c=TestClient(app)
+        self.assertGreater(c.get('/api/careers/search',params={'q':'software'}).json()['total'],0)
+        self.assertEqual(c.get('/api/careers/search',params={'q':'impossibleoccupationzzzzz'}).json()['total'],0)
+        self.assertEqual(c.get('/api/careers/search',params={'page':0}).status_code,422)
+        self.assertEqual(c.get('/api/careers/search',params={'page':10000}).json()['results'],[])
 if __name__=='__main__':unittest.main()
