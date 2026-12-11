@@ -6,7 +6,7 @@ from datetime import date
 from urllib.request import urlopen
 
 BASE = "https://icapp-uucb.onrender.com"
-EXPECTED = os.environ.get("ICAPP_EXPECTED_VERSION", "2.7.0")
+EXPECTED = os.environ.get("ICAPP_EXPECTED_VERSION", "2.8.0")
 
 def get(path):
     with urlopen(BASE + path, timeout=30) as response:
@@ -22,7 +22,7 @@ def check():
     assert get("/api/nursing/search?route=adn&state=TX&exit_status=no_exam")["total"] == 0
     assert get("/api/national/status")["ready"]
     assert get("/api/careers/status")["ready"]
-    if EXPECTED == "2.7.0":
+    if EXPECTED in ("2.7.0", "2.8.0"):
         d = get("/api/scholarships/search")
         assert d["total"] == 6
         rows = {r["id"]: r for r in d["results"]}
@@ -30,6 +30,13 @@ def check():
         assert rows["hcc-foundation"]["closes"] == "2026-12-15"
         assert rows["hcc-foundation"]["status"] == ("closed" if date.today() > date(2026,12,15) else "published_window")
         assert rows["ptk-transfer"]["status"] == "unverified"
+    if EXPECTED == "2.8.0":
+        assert get("/api/transfer/status")["count"] == 16
+        rows = get("/api/transfer/search?state=TX&credential=AAS&pathway=nursing")
+        assert rows["total"] == 3
+        assert all(r["credits_applicable"] is None and r["agreement_current"] is None for r in rows["results"])
+        d = get("/api/transfer/credit-review?completed=60&accepted=54&applicable=45")
+        assert d["not_applied"] == 15 and d["accepted_not_applicable"] == 9
     print(f"Production read-only checks passed for iCAPP {EXPECTED}")
 
 if __name__ == "__main__":

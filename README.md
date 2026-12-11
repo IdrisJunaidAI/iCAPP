@@ -4,11 +4,13 @@ ITAI 2372 | Artificial Intelligence Applications | Houston Community College | F
 
 iCAPP (Intelligent College Application) is an intelligent college application and student decision support platform designed to simplify the process of identifying educational opportunities and preparing college applications. This independent academic release includes nationwide IPEDS discovery, real institutional ML, a synthetic teaching demonstration and a curated Texas affordability directory. It is not a live admissions service.
 
-**Release candidate 2.7.0 | Intelligence for Your Academic Future**
+**Release candidate 2.8.0 | Intelligence for Your Academic Future**
 
 [Code of conduct](CODE_OF_CONDUCT.md) · [Contributing](CONTRIBUTING.md) · [License notice](LICENSE) · [Security](SECURITY.md) · [Quality limitations](LIMITATIONS.md)
 
-[![Validated release 2.6: 62 tests passed](https://img.shields.io/badge/Validated%20release-62%20tests%20passed-brightgreen)](https://github.com/IdrisJunaidAI/iCAPP/actions/runs/48687905407) [![Application and account validation](https://github.com/IdrisJunaidAI/iCAPP/actions/workflows/accounts.yml/badge.svg?branch=main)](https://github.com/IdrisJunaidAI/iCAPP/actions/workflows/accounts.yml)
+[![Validated release 2.7: 68 tests passed](https://img.shields.io/badge/Validated%20release-68%20tests%20passed-brightgreen)](https://github.com/IdrisJunaidAI/iCAPP/actions/runs/48691531486) [![Application and account validation](https://github.com/IdrisJunaidAI/iCAPP/actions/workflows/accounts.yml/badge.svg?branch=main)](https://github.com/IdrisJunaidAI/iCAPP/actions/workflows/accounts.yml)
+
+**Production release 2.7 validation evidence:** 68 Python tests, both browser suites, four GitHub workflows and public production qualification passed. [Production validation](https://github.com/IdrisJunaidAI/iCAPP/actions/runs/48691531486).
 
 **Previous production release 2.6 validation evidence:** 62 Python tests, JavaScript workspace/account tests, and both browser suites passed, including nursing exit exam evidence filtering and guest/account isolation. [Exact validation run](https://github.com/IdrisJunaidAI/iCAPP/actions/runs/48687905407). Subsequent documentation-only badge update does not alter tested code.
 
@@ -339,6 +341,14 @@ See [limitations and corrective action register](LIMITATIONS.md), [source-specif
 ## Version 2.7: Scholarship Intelligence
 
 A curated, sponsor-sourced funding discovery pilot with six records covering individual awards, directories, grants and a research resource. Search by keyword, geography, education pathway, funding type and documented cycle status. Closed cycles remain closed, missing dates remain unverified, and the HCC Foundation 2026–27 published window is classified only within the stated dates (June 15 to December 15, 2026). A published window is not live portal availability. Published maximum award amounts are not promised funding and are not subtracted from net price. No personal eligibility assessment, data storage, application submission or new infrastructure. Sponsor and application links are provided for human verification. Source review: December 10, 2026. API: GET /api/scholarships/status and GET /api/scholarships/search. Six additional Python tests, browser checks and a public read-only production qualification are required for release. See the Actions workflow and pull request #5 for the exact release evidence; production version is confirmed from the service and not inferred from this README.
+
+## Version 2.8: Transfer Intelligence
+
+Selected 16 HCC pathway listings from the [official articulation table](https://www.hccs.edu/programs--courses/university-transfer--degree/partner-university--transfer-agreements/articulation-agreements/) reviewed December 10, 2026, with nine receiving institutions in Texas and Louisiana. Search by receiving school, destination state, sending credential or academic pathway. Listings do not establish the current signed agreement, admission or individual course applicability. Unknown credit totals remain null. Seven official resources and six advisor verification tasks support the workflow; Texas public institution guidance is not extrapolated to private or interstate transfers.
+
+The credit review calculator uses only user-entered official evaluation totals: completed minus accepted equals credits not accepted, accepted minus applicable equals accepted credits not applied to the degree, and completed minus applicable equals all credits not applied. Missing totals remain unknown. This is ordinary arithmetic, not ML or transcript analysis. Numeric inputs are sent to the API; do not enter identifying information. The application does not explicitly persist these totals, and normal HTTP access logging may record requests. No automatic credit evaluation or student application.
+
+API: GET /api/transfer/status, /api/transfer/search, /api/transfer/resources, /api/transfer/credit-review. Six additional Python regression tests and browser coverage added. Production release requires all staging checks and public 2.8 qualification; see Actions for verified status.
 
 ## Developer and skills demonstrated
 
