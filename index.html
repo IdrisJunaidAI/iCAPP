@@ -240,6 +240,9 @@ function memoryWorkspace(snapshot){
 }
 function clearPrivateView(){
  $('groundClear').click();$('compareClear').click();
+ natRequest++;mlRequest++;programRequest++;
+ for(const id of ['natResults','mlResults','programResults','natStatus','mlStatus','programStatus'])if($(id))$(id).replaceChildren();
+ $('natPrev').disabled=true;$('natNext').disabled=true;$('programPrev').disabled=true;$('programNext').disabled=true;
  for(const id of ['groundSubject','groundState','groundCredential','groundBudget','groundAnchor','journeySubject','journeyState','journeyCredential','journeyBudget','natQuery','natState','natBudget','programQuery','programState','programCredential','compareSubject','compareCredential','compareBudget','mlAnchor','mlState'])if($(id))$(id).value='';
 }
 async function accountAction(fn){if(accountBusy)return;accountBusy=true;accountRender();try{await fn()}catch(e){accountStatus(e.message||'Account operation failed.');}finally{accountBusy=false;accountRender()}}
