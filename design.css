@@ -20,3 +20,33 @@
 .chat-filters{border:1px solid var(--line);border-radius:12px;padding:13px;margin:12px 0}
 .chat-filters summary{cursor:pointer;font-weight:650;padding:4px}
 .chat-filters .grid{margin-top:12px}
+
+/* Global project attribution and readable print presentation. */
+.site-footer{max-width:1450px;margin:0 auto;padding:24px clamp(16px,3.6vw,44px) 30px;text-align:left;color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+.footer-main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;padding:20px 0;border-top:1px solid var(--line)}
+.footer-identity>strong{font-size:21px;color:var(--ink);letter-spacing:-.03em}
+.footer-identity p,.footer-contact p,.footer-legal p{margin:5px 0}
+.footer-contact{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.footer-label{font-weight:700;color:var(--ink)}
+.footer-legal{border-top:1px solid var(--line);padding-top:12px;font-size:12px}
+#footerCopyright{font-weight:700;color:var(--ink)}
+.footer-print-note{display:none}
+.footer-print-button{margin-top:12px;font-size:13px}
+@media(max-width:600px){.footer-main{grid-template-columns:1fr;gap:14px}}
+@media print{
+  @page{margin:15mm}
+  body,body.dark{color-scheme:light;--paper:#fff;--bg:#fff;--ink:#111;--muted:#444;--line:#bbb;--brand:#064e49;--brand-dark:#064e49;--accent:#eee;background:white!important;color:#111!important;font-size:11pt}
+  .shell,.content{display:block;min-height:0}
+  .sidebar,.topbar,#navBackdrop,.skip,button,.hero-art,#Account{display:none!important}
+  main{padding:0;max-width:none}
+  .panel,.metric,.result,.hero{background:white!important;color:#111!important;box-shadow:none!important;break-inside:avoid;border:1px solid #ccc}
+  .hero{min-height:0;padding:15px;display:block}.hero p{color:#333!important}.hero:before,.hero:after{display:none}
+  .workspace-list,.compare-table-wrap{max-height:none;overflow:visible}
+  .compare-table{min-width:0;width:100%;table-layout:fixed}.compare-table th,.compare-table td{min-width:0;overflow-wrap:anywhere;padding:5px;font-size:9pt}
+  .compare-table th[scope=row]{position:static;box-shadow:none}
+  .site-footer{padding:12px 0 0;margin-top:16px;max-width:none;break-inside:avoid;font-size:10pt}
+  .footer-main{display:block;padding:8px 0}.footer-contact{margin-top:10px;display:block}.footer-contact a{display:block}
+  .footer-print-note{display:block}
+  #footerLinkedIn:after,#footerRepo:after{content:" (" attr(href) ")";font-size:9pt;overflow-wrap:anywhere}
+  .footer-legal{font-size:9pt}
+}
