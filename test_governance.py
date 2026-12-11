@@ -5,7 +5,7 @@ from governance import quality_snapshot
 class GovernanceTests(unittest.TestCase):
     def test_release_quality(self):
         d=TestClient(app).get('/api/governance/quality').json()
-        self.assertEqual(d['application_version'],'2.3.0')
+        self.assertEqual(d['application_version'],'2.4.0')
         self.assertEqual(d['catalog_count'],len(CATALOG['institutions']))
         self.assertEqual(d['model_eligible'],REAL_MODEL['complete_count'])
         self.assertEqual(d['missing_tuition'],sum(x['tuition_in'] is None or x['tuition_out'] is None for x in CATALOG['institutions']))
@@ -68,4 +68,38 @@ class GovernanceTests(unittest.TestCase):
         with patch.dict(os.environ,{'ICAPP_AUTH_PILOT':'1','ICAPP_SUPABASE_URL':'https://oxgcgfhxpdkqxmvhayeq.supabase.co','ICAPP_SUPABASE_PUBLISHABLE_KEY':'sb_publishable_test'}):
             self.assertTrue(TestClient(app).get('/api/account/config').json()['enabled'])
         self.assertEqual(TestClient(app).get('/account.js').status_code,200)
+    def test_federal_outcome_coverage(self):
+        from main import OUTCOMES
+        d=TestClient(app).get('/api/outcomes/status').json()
+        self.assertTrue(d['ready'])
+        self.assertEqual(d['institution_count'],len(OUTCOMES['records']))
+        self.assertEqual(d['catalog_count'],len(CATALOG['institutions']))
+        ids={s['id'] for s in CATALOG['institutions']}
+        self.assertTrue(set(OUTCOMES['records'])<=ids)
+        for k,f in d['fields'].items():
+            vals=[row[k] for row in OUTCOMES['records'].values() if row[k] is not None]
+            self.assertEqual(len(vals),d['coverage'][k])
+            self.assertGreater(len(vals),1000)
+            self.assertTrue(all(0<=v<=100 if f['unit']=='percent' else v>=0 for v in vals))
+            self.assertRegex(d['sources'][f['source']]['sha256'],r'^[0-9a-f]{64}
+)
+    def test_outcome_search_and_compare(self):
+        c=TestClient(app)
+        d=c.get('/api/outcomes/search',params={'q':'225423','state':'TX'}).json()
+        self.assertEqual(d['total'],1)
+        s=d['results'][0]
+        self.assertEqual(s['id'],'225423')
+        self.assertIsNotNone(s['outcomes']['net_price'])
+        comp=c.get('/api/national/compare',params={'ids':'225423'}).json()
+        self.assertEqual(comp['results'][0]['outcomes'],s['outcomes'])
+        self.assertEqual(c.get('/api/outcomes/search',params={'state':'XX'}).status_code,422)
+    def test_missing_outcomes_are_not_zero(self):
+        from main import OUTCOMES,outcome_values
+        self.assertTrue(any(v['net_price'] is None for v in OUTCOMES['records'].values()))
+        self.assertTrue(all(v is None for v in outcome_values('unknown').values()))
+        from import_outcomes import numeric
+        self.assertIsNone(numeric('PrivacySuppressed'))
+        self.assertIsNone(numeric('-2'))
+        self.assertIsNone(numeric('101',True))
+        self.assertEqual(numeric('0',True),0)
 if __name__=='__main__':unittest.main()
