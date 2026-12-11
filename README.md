@@ -321,6 +321,17 @@ Source: [BLS Table 1.2](https://www.bls.gov/emp/tables/occupational-projections-
 Data import evidence: https://github.com/IdrisJunaidAI/iCAPP/actions/runs/48685621019 . See careers.json for source modes, crosswalk hash and occupation records. API endpoints: GET /api/careers/status, GET /api/careers/search, GET /api/careers/{soc}/programs. The full application/account regression suite includes career source and pathway tests. All private account and existing financial outcomes functionality remains intact.
 
 
+
+## Version 2.6: Nursing Navigator (release candidate)
+
+Six nursing exploration routes: nurse aide, practical/vocational nursing, associate RN, bachelor RN, licensed-nurse degree progression and graduate nursing. Separate institution location and intended practice jurisdiction filters. Historical IPEDS awards do not verify current approval, accreditation, prerequisites, bridge format, NCLEX pass rate or licensure eligibility. Texas BON, NCSBN, NCLEX, ACEN and CCNE source references are provided.
+
+### Terminal and exit examination intelligence
+
+Program-specific evidence distinguishes a passing examination required for graduation, a required assessment with an unverified passing threshold, a course-graded exit assessment, an exam with no separate passing score required for completion, explicit absence of a separate exam, and unverified policy. HESI-A2 and TEAS entrance tests are not exit exams; NCLEX is a separate professional licensure examination. Policies are keyed to UNITID, CIP and credential and display the narrower documented track/cohort scope, source, date reviewed, threshold, retakes and consequences where established. A missing or unverified policy is never interpreted as absence of an exit exam. The initial curated records cover five schools with documented exit assessments and HCC with entrance-only evidence (exit policy unknown). The explicit no-exam category currently has no verified entries. Confirm all policies with the institution before enrollment.
+
+See [limitations and corrective action register](LIMITATIONS.md), [source-specific policy records](nursing_exam_policies.py), and official school links in the application. Existing data, machine learning model, private authentication and financial outcomes are unchanged. No new infrastructure costs.
+
 ## Developer and skills demonstrated
 
 [![LinkedIn: Idris Junaid](https://img.shields.io/badge/LinkedIn-Idris%20Junaid-0A66C2?logo=linkedin)](https://www.linkedin.com/in/idris-junaid-045b1b1bb/) [![Academic email: HCC](https://img.shields.io/badge/Academic%20email-HCC-096d65?logo=gmail)](mailto:W218521261@student.hccs.edu)
