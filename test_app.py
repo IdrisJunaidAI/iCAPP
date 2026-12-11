@@ -65,13 +65,13 @@ class ScholarshipTests(unittest.TestCase):
 
     def test_closed_cycle_and_unknown(self):
         rows = self.client.get('/api/scholarships/search', params={'status':'closed'}).json()['results']
-        self.assertEqual({r['id'] for r in rows}, {'cooke-transfer','nurse-corps'})
+        self.assertTrue({'cooke-transfer','nurse-corps'}.issubset({r['id'] for r in rows}))
         cooke = next(r for r in rows if r['id']=='cooke-transfer')
         self.assertEqual(cooke['closes'], '2026-12-09')
         self.assertEqual(cooke['maximum'], 55000)
         rows = self.client.get('/api/scholarships/search', params={'q':'HCC Foundation'}).json()['results']
-        self.assertEqual(rows[0]['status'], 'unverified')
-        self.assertIsNone(rows[0]['closes'])
+        self.assertIn(rows[0]['status'], ('published_window','closed'))
+        self.assertEqual(rows[0]['closes'], '2026-12-15')
 
     def test_scope_and_pathway(self):
         rows = self.client.get('/api/scholarships/search', params={'scope':'US','pathway':'transfer'}).json()['results']
@@ -83,6 +83,13 @@ class ScholarshipTests(unittest.TestCase):
         self.assertEqual(self.client.get('/api/scholarships/search',params={'q':'zzzz'}).json()['total'],0)
         self.assertEqual(self.client.get('/api/scholarships/search',params={'status':'open'}).status_code,422)
         self.assertEqual(self.client.get('/api/scholarships/search',params={'q':'x'*121}).status_code,422)
+
+    def test_published_window_boundaries(self):
+        from datetime import date
+        from scholarship_intelligence import discover
+        for day, expected in [(date(2026,6,14),'unverified'),(date(2026,6,15),'published_window'),(date(2026,12,15),'published_window'),(date(2026,12,16),'closed')]:
+            self.assertEqual(discover(q='HCC Foundation',today=day)[0]['status'],expected)
+        self.assertEqual(discover(q='Phi Theta Kappa',today=date(2026,12,10))[0]['status'],'unverified')
 
     def test_scholarship_interface_present(self):
         self.assertIn('id="Scholarship Intelligence"', self.client.get('/').text)
