@@ -20,6 +20,9 @@ Reviewed 2026-12-10. This is an academic research prototype and invitation-only 
 | APP-01 | Institutional deadlines and materials vary; user-entered dates are not verified by the app | Missing dates remain null; suggested offsets, past targets, distinct aid deadlines and official links | Confirm exact dates, time zones, separate program and funding deadlines with the institution |
 | APP-02 | Checklist completion is self-reported; page session may be lost | Explicit export, reset on account transition, no new stored profile or submission authority | Review plan personally, export if needed, submit through official portal; independent usability and security review before expanded deployment |
 
+| MVP-01 | Integrated routes are suggested review sequences, not admission or licensure decisions | Explicit human verification and scoped module navigation; preferences are not new stored profiles | Independently evaluate usability, accessibility, data completeness and decision quality before broader rollout |
+| MVP-02 | Module availability is not source freshness or an independent security assessment | Aggregate actual loaded evidence and explicit unavailable dependencies; existing limitations remain | Monitor availability and update public evidence snapshots under release controls |
+
 ## Offline recovery procedure
 
 Use only authentic publisher files downloaded through permitted access. Do not bypass access controls. Keep source files and publisher release metadata for audit. On a separate branch, install openpyxl and run:
