@@ -39,11 +39,7 @@ function create(config,fetcher=fetch,now=()=>Date.now()){
   if(!Number.isSafeInteger(rows[0].revision)||rows[0].revision<1)throw Error('Invalid cloud revision.');
   remoteRevision=rows[0].revision;return {snapshot:s,exists:true};
  }
- return {active,blank,validate,
- async send(email){if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254)throw Error('Enter a valid email address.');await req('/auth/v1/otp','POST',{email,create_user:true});},
- async verify(email,code){
-  if(!/^\d{6,8}$/.test(code))throw Error('Enter the verification code from your email.');
-  const d=await req('/auth/v1/verify','POST',{email,token:code,type:'email'});
+ async function establish(d){
   if(!d||typeof d.access_token!=='string'||!Number.isFinite(d.expires_in)||d.expires_in<=0)throw Error('No verified session returned.');
   token=d.access_token;expires=now()+Math.min(d.expires_in,3600)*1000;
   user={id:d.user?.id};
@@ -52,6 +48,20 @@ function create(config,fetcher=fetch,now=()=>Date.now()){
    if(!u||!/^([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})$/i.test(u.id)||!u.email_confirmed_at||u.is_anonymous)throw Error('Verified email account required.');
    user={id:u.id};return await read();
   }catch(e){clear();throw e}
+ }
+ return {active,blank,validate,
+ async password(email,password){
+  if(config.mode!=='email_password_pilot')throw Error('Password pilot is not enabled.');
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254||typeof password!=='string'||password.length<1||password.length>1024)throw Error('Enter your email and password.');
+  const d=await req('/auth/v1/token?grant_type=password','POST',{email,password});
+  return establish(d);
+ },
+ async send(email){if(config.mode!=='email_otp_pilot')throw Error('Code sign-in is not enabled.');if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254)throw Error('Enter a valid email address.');await req('/auth/v1/otp','POST',{email,create_user:true});},
+ async verify(email,code){
+  if(config.mode!=='email_otp_pilot')throw Error('Code sign-in is not enabled.');
+  if(!/^\d{6,8}$/.test(code))throw Error('Enter the verification code from your email.');
+  const d=await req('/auth/v1/verify','POST',{email,token:code,type:'email'});
+  return establish(d);
  },
  read,
  async save(snapshot){
