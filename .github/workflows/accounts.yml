@@ -2,7 +2,7 @@ name: Validate application and accounts
 on:
   workflow_dispatch:
   push:
-    branches: ['release/2.3-auth', 'release/2.4-outcomes', 'release/2.5-careers', 'release/2.6-nursing', 'release/2.7-scholarships', 'release/2.8-transfer', 'release/2.9-companion', 'release/3.0-integrated', main]
+    branches: ['release/2.3-auth', 'release/2.4-outcomes', 'release/2.5-careers', 'release/2.6-nursing', 'release/2.7-scholarships', 'release/2.8-transfer', 'release/2.9-companion', 'release/3.0-integrated', 'release/3.0-footer-attribution', main]
 permissions:
   contents: read
 jobs:
