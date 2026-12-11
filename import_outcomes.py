@@ -18,14 +18,15 @@ def numeric(v, percentage=False, signed=False):
         return int(x) if x.is_integer() else x
     except (ValueError,TypeError):return None
 def build(catalog,sfa,gr):
-    ids={s['id'] for s in catalog['institutions']}
+    schools={s['id']:s for s in catalog['institutions']}
+    ids=set(schools)
     result={}
-    for r in ipeds_rows(sfa,{'UNITID','NPIST2','PGRNT_P','FLOAN_P'}):
+    for r in ipeds_rows(sfa,{'UNITID','NPIST2','NPGRN2','PGRNT_P','FLOAN_P'}):
         uid=code(r['UNITID'])
         if uid not in ids:continue
         if uid in result:raise ValueError('Duplicate SFA institution '+uid)
         # Preserve negative/missing sentinel values as unknown rather than free attendance.
-        result[uid]={'net_price':numeric(r['NPIST2']),'pell_pct':numeric(r['PGRNT_P'],True),'loan_pct':numeric(r['FLOAN_P'],True),'graduation_pct':None}
+        result[uid]={'net_price':numeric(r['NPIST2'] if schools[uid]['ownership']=='1' else r['NPGRN2']),'pell_pct':numeric(r['PGRNT_P'],True),'loan_pct':numeric(r['FLOAN_P'],True),'graduation_pct':None}
     seen=set()
     for r in ipeds_rows(gr,{'UNITID','GRRTTOT'}):
         uid=code(r['UNITID'])
