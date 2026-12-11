@@ -2,7 +2,7 @@ name: Validate application and accounts
 on:
   workflow_dispatch:
   push:
-    branches: ['release/2.3-auth', 'release/2.4-outcomes', 'release/2.5-careers', 'release/2.6-nursing', 'release/2.7-scholarships', 'release/2.8-transfer', 'release/2.9-companion', main]
+    branches: ['release/2.3-auth', 'release/2.4-outcomes', 'release/2.5-careers', 'release/2.6-nursing', 'release/2.7-scholarships', 'release/2.8-transfer', 'release/2.9-companion', 'release/3.0-integrated', main]
 permissions:
   contents: read
 jobs:
@@ -36,6 +36,6 @@ jobs:
       - run: python account_browser.py
       - name: Qualify public production release
         env:
-          ICAPP_EXPECTED_VERSION: ${{ github.ref == 'refs/heads/main' && '2.9.0' || github.ref == 'refs/heads/release/2.9-companion' && '2.8.0' || github.ref == 'refs/heads/release/2.8-transfer' && '2.7.0' || '2.6.0' }}
-        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/release/2.7-scholarships' || github.ref == 'refs/heads/release/2.8-transfer' || github.ref == 'refs/heads/release/2.9-companion'
+          ICAPP_EXPECTED_VERSION: ${{ github.ref == 'refs/heads/main' && '3.0.0' || github.ref == 'refs/heads/release/3.0-integrated' && '2.9.0' || github.ref == 'refs/heads/release/2.9-companion' && '2.8.0' || github.ref == 'refs/heads/release/2.8-transfer' && '2.7.0' || '2.6.0' }}
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/release/2.7-scholarships' || github.ref == 'refs/heads/release/2.8-transfer' || github.ref == 'refs/heads/release/2.9-companion' || github.ref == 'refs/heads/release/3.0-integrated'
         run: python production_smoke.py
