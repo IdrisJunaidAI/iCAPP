@@ -14,11 +14,11 @@ Reviewed 2026-12-10. This is an academic research prototype and invitation-only 
 | ML-01 | K Means is descriptive, not a predictor of admission, graduation or salary | Model card, source fingerprints, separate real and synthetic datasets | External validity, usability and drift evaluation |
 | AUTH-01 | Invitation-only sign-in pilot; public signup disabled | Owner-scoped workspace RLS, memory-only sessions, explicit cloud save; guest mode preserved | Independent security review and expanded live account acceptance; test recovery and all record types; policy and abuse controls before public launch |
 | OPS-01 | Free-tier service availability and external data access limitations | No added paid services; reproducible data snapshots and CI | Review hosting uptime, cold starts, quotas, monitoring and budget before wider release |
-
 | SCH-01 | Six curated records are not national award coverage; no live availability or personal eligibility assessment | Source links, review date, separate funding types and conservative closed/unverified/published-window cycle status; null unknown award amounts and deadlines | Expand official sponsor coverage, verify current award cycles, assess browser and account regressions, and obtain review before promoting |
-
 | TR-01 | Selected sending institution listings, no signed agreement or course-level evaluation dataset | Explicit scope, official sources, unknown credit totals, no extrapolation | Verify current agreement and receiving major/campus/catalog, expand source coverage, validate independently before any credit evaluation feature |
 | TR-02 | Accepted credit may not satisfy degree requirements | Separate accepted/applicable arithmetic, missing values remain null, no automated estimates | Review official transcript evaluation with receiving advisor; no student records in repository |
+| APP-01 | Institutional deadlines and materials vary; user-entered dates are not verified by the app | Missing dates remain null; suggested offsets, past targets, distinct aid deadlines and official links | Confirm exact dates, time zones, separate program and funding deadlines with the institution |
+| APP-02 | Checklist completion is self-reported; page session may be lost | Explicit export, reset on account transition, no new stored profile or submission authority | Review plan personally, export if needed, submit through official portal; independent usability and security review before expanded deployment |
 
 ## Offline recovery procedure
 
