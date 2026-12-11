@@ -138,5 +138,43 @@ class TransferTests(unittest.TestCase):
         self.assertEqual(len(d['checks']),6)
         self.assertIn('id="Transfer Intelligence"',self.client.get('/').text)
 
+
+class CompanionTests(unittest.TestCase):
+    def setUp(self):
+        self.client=TestClient(app)
+    def plan(self, **kwargs):
+        return self.client.post('/api/companion/plan',json={'route':'transfer','as_of':'2027-01-10',**kwargs})
+    def test_companion_route_inventory(self):
+        d=self.client.get('/api/companion/status').json()
+        self.assertEqual({r['id'] for r in d['routes']},{'first_year','transfer','health_sciences','returning'})
+    def test_companion_missing_dates(self):
+        d=self.plan().json()
+        self.assertEqual(d['deadline_status'],'unverified_date')
+        self.assertTrue(all(t['target_date'] is None and t['status']=='unverified_date' and not t['completed'] for t in d['tasks']))
+    def test_companion_offsets_and_aid(self):
+        d=self.plan(application_deadline='2027-02-10',aid_deadline='2027-01-05').json()
+        rows={t['id']:t for t in d['tasks']}
+        self.assertEqual(rows['review']['target_date'],'2027-01-11')
+        self.assertEqual(rows['submit']['target_date'],'2027-02-08')
+        self.assertEqual(rows['aid']['target_date'],'2027-01-05')
+        self.assertEqual(rows['aid']['status'],'past_target')
+        self.assertEqual(rows['aid']['date_basis'],'student_entered_aid_deadline')
+        self.assertIsNone(rows['receipt']['target_date'])
+    def test_companion_past_and_today(self):
+        self.assertEqual(self.plan(application_deadline='2027-01-09').json()['deadline_status'],'past_deadline')
+        self.assertEqual(self.plan(application_deadline='2027-01-10').json()['deadline_status'],'due_today')
+        self.assertEqual(self.plan(application_deadline='2027-01-12').json()['tasks'][-2]['status'],'due_today')
+    def test_companion_route_scope(self):
+        for route,task in [('transfer','transfer'),('health_sciences','selective'),('returning','returning'),('first_year','materials')]:
+            rows={t['id'] for t in self.plan(route=route).json()['tasks']}
+            self.assertIn(task,rows)
+            self.assertEqual(rows.intersection({'transfer','selective','returning'}),{task} if task in ('transfer','selective','returning') else set())
+    def test_companion_invalid_and_private_input(self):
+        for p in ({'route':'unknown'},{'as_of':'bad'},{'application_deadline':'0001-01-01'},{'name':'not allowed'}):
+            self.assertEqual(self.plan(**p).status_code,422)
+    def test_companion_resources_and_interface(self):
+        self.assertEqual(len(self.client.get('/api/companion/resources').json()['results']),6)
+        self.assertIn('id="Application Companion"',self.client.get('/').text)
+
 if __name__ == '__main__':
     unittest.main()
