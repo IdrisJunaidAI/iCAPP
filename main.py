@@ -470,3 +470,7 @@ def nursing_search(route:str=Query(...,max_length=20),state:str=Query('',max_len
     if exit_status and exit_status not in EXIT_EXAM_LABELS:raise HTTPException(422,'Invalid exit exam category.')
     records=matching_records(route,PROGRAM_INDEX,CATALOG,state,q.strip(),exit_status)
     return {'route':ROUTES[route]['label'],'description':ROUTES[route]['description'],'total':len(records),'institution_count':len({r['id'] for r in records}),'reported_awards':sum(r['awards'] for r in records),'release':PROGRAM_INDEX['release'],'page':page,'limit':25,'results':records[(page-1)*25:page*25],'warning':NURSING_WARNING,'practice_state_note':'The institution state filter is not the intended practice jurisdiction.'}
+
+
+from scholarship_intelligence import router as scholarship_router
+app.include_router(scholarship_router)
