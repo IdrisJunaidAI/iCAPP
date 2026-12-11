@@ -94,5 +94,49 @@ class ScholarshipTests(unittest.TestCase):
     def test_scholarship_interface_present(self):
         self.assertIn('id="Scholarship Intelligence"', self.client.get('/').text)
 
+
+class TransferTests(unittest.TestCase):
+    def setUp(self):
+        self.client = TestClient(app)
+
+    def test_transfer_inventory(self):
+        d = self.client.get('/api/transfer/status').json()
+        self.assertEqual(d['count'],16)
+        self.assertEqual(d['sending_institutions'],1)
+        self.assertEqual(d['receiving_institutions'],9)
+
+    def test_transfer_exact_scope(self):
+        d = self.client.get('/api/transfer/search',params={'state':'TX','credential':'AAS','pathway':'nursing'}).json()
+        self.assertEqual({r['id'] for r in d['results']},{'uh-nursing','lamar-nursing','hcu-nursing'})
+        for r in d['results']:
+            self.assertIsNone(r['credits_accepted'])
+            self.assertIsNone(r['credits_applicable'])
+            self.assertIsNone(r['agreement_current'])
+            self.assertEqual(r['evidence_status'],'published_listing')
+            self.assertTrue(r['source'].startswith('https://www.hccs.edu/'))
+
+    def test_transfer_search_no_extrapolation(self):
+        self.assertEqual(self.client.get('/api/transfer/search',params={'state':'LA'}).json()['total'],2)
+        self.assertEqual(self.client.get('/api/transfer/search',params={'q':'zzzz'}).json()['total'],0)
+        self.assertEqual(self.client.get('/api/transfer/search',params={'credential':'PhD'}).status_code,422)
+
+    def test_credit_review_arithmetic(self):
+        d=self.client.get('/api/transfer/credit-review',params={'completed':60,'accepted':54,'applicable':45}).json()
+        self.assertEqual((d['not_accepted'],d['accepted_not_applicable'],d['not_applied']),(6,9,15))
+
+    def test_credit_review_unknown_and_invalid(self):
+        d=self.client.get('/api/transfer/credit-review',params={'completed':60}).json()
+        self.assertIsNone(d['not_applied'])
+        self.assertIsNone(d['not_accepted'])
+        self.assertIsNone(d['accepted_not_applicable'])
+        for p in ({'completed':60,'accepted':61},{'completed':60,'applicable':45},{'completed':60,'accepted':45,'applicable':46},{'completed':-1}):
+            self.assertEqual(self.client.get('/api/transfer/credit-review',params=p).status_code,422)
+
+    def test_transfer_resources_and_interface(self):
+        d=self.client.get('/api/transfer/resources').json()
+        self.assertEqual(len(d['results']),7)
+        self.assertEqual(len(d['checks']),6)
+        self.assertIn('id="Transfer Intelligence"',self.client.get('/').text)
+
 if __name__ == '__main__':
     unittest.main()
