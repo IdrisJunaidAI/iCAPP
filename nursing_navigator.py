@@ -1,5 +1,6 @@
 """Nursing education evidence and regulatory verification. Not a licensure engine."""
 from program_intelligence import AWARDS
+from nursing_exam_policies import exam_policy
 REVIEWED='2026-12-10'
 RESOURCES=[
  {'title':'NCSBN state nursing boards','url':'https://www.ncsbn.org/membership/member-boards.page','purpose':'Find the regulator for your intended practice jurisdiction.'},
@@ -23,11 +24,11 @@ CHECKS=[
  {'id':'program','label':'Confirm current program, campus, credential and entry route with the school.'},
  {'id':'board','label':'Confirm regulatory approval and education requirements in the intended practice state.'},
  {'id':'accreditation','label':'Check applicable programmatic accreditation independently of board approval.'},
- {'id':'exam','label':'Check role-specific exam, certification and licensing requirements; confirm current pass-rate cohort if applicable.'},
+ {'id':'exam','label':'Check the school exit exam, passing threshold, remediation, retakes and graduation/NCLEX clearance rules separately from licensing exams; confirm the current NCLEX pass-rate cohort.'},
  {'id':'cost','label':'Confirm prerequisites, clinical placement, total program cost and current financial aid.'}]
 def resources(state):
     return {'reviewed':REVIEWED,'resources':(TX if state=='TX' else [])+RESOURCES,'checklist':CHECKS,'warning':WARNING,'state':state,'state_specific':state=='TX'}
-def matching_records(route,index,catalog,state='',q=''):
+def matching_records(route,index,catalog,state='',q='',exit_status=''):
     spec=ROUTES[route]; schools={s['id']:s for s in catalog['institutions']}
     codes=spec.get('cip') or [c for c in index['groups'] if c.startswith(spec['cip_prefix'])]
     records=[]
@@ -35,5 +36,7 @@ def matching_records(route,index,catalog,state='',q=''):
         for uid,lev,n in index['groups'].get(cip,[]):
             s=schools.get(uid)
             if not s or lev not in spec['awards'] or (state and s['state']!=state) or (q and q.casefold() not in (s['name']+' '+s['city']).casefold() and q!=uid):continue
-            records.append({'id':uid,'name':s['name'],'city':s['city'],'state':s['state'],'cip':cip,'credential':lev,'credential_label':AWARDS[lev],'awards':n,'source':s['source'],'tuition_in':s['tuition_in'],'approval_status':'unverified','accreditation_status':'unverified','eligibility_status':'not_assessed','bridge_status':'not_identified'})
+            policy=exam_policy(uid,cip,lev)
+            if exit_status and policy['status']!=exit_status:continue
+            records.append({'exit_exam':policy,'id':uid,'name':s['name'],'city':s['city'],'state':s['state'],'cip':cip,'credential':lev,'credential_label':AWARDS[lev],'awards':n,'source':s['source'],'tuition_in':s['tuition_in'],'approval_status':'unverified','accreditation_status':'unverified','eligibility_status':'not_assessed','bridge_status':'not_identified'})
     return sorted(records,key=lambda r:(r['name'].casefold(),r['cip'],r['credential']))
