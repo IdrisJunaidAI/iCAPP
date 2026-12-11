@@ -1,0 +1,85 @@
+"""Mocked provider browser acceptance; no live emails or real account creation."""
+import json, os, subprocess, sys, time, urllib.request
+from playwright.sync_api import sync_playwright, expect
+
+def main():
+    env={**os.environ,'ICAPP_DISABLE_AUTO_IMPORT':'1','ICAPP_AUTH_PILOT':'0'}
+    server=subprocess.Popen([sys.executable,'-m','uvicorn','main:app','--host','127.0.0.1','--port','8766'],env=env)
+    try:
+        for _ in range(50):
+            try:
+                with urllib.request.urlopen('http://127.0.0.1:8766/health',timeout=1):break
+            except Exception:time.sleep(.2)
+        else:raise RuntimeError('Server did not start')
+        with sync_playwright() as p:
+            browser=p.chromium.launch()
+            page=browser.new_page()
+            errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+            uid='00000000-0000-4000-8000-000000000001'
+            cloud=[]
+            provider='https://oxgcgfhxpdkqxmvhayeq.supabase.co'
+            page.route('**/api/account/config',lambda r:r.fulfill(json={'enabled':True,'url':provider,'key':'sb_publishable_mock'}))
+            def mock(route):
+                req=route.request; path=req.url[len(provider):];method=req.method
+                headers={'access-control-allow-origin':'*','access-control-allow-headers':'apikey,content-type,authorization,prefer','access-control-allow-methods':'GET,POST,PATCH,DELETE,OPTIONS'}
+                if method=='OPTIONS':return route.fulfill(status=204,headers=headers)
+                if path=='/auth/v1/otp':data={}
+                elif path=='/auth/v1/verify':data={'access_token':'mock-access','expires_in':3600,'user':{'id':uid}}
+                elif path=='/auth/v1/user':data={'id':uid,'email_confirmed_at':'2026-12-10T00:00:00Z','is_anonymous':False}
+                elif path.startswith('/auth/v1/logout'):return route.fulfill(status=204,headers=headers)
+                elif path.startswith('/rest/v1/student_workspaces'):
+                    assert req.headers.get('authorization')=='Bearer mock-access'
+                    if method in ('POST','PATCH'):
+                        v=json.loads(req.post_data);cloud[:]=[{'revision':v['revision'],'payload':v['payload']}]
+                        data=cloud
+                    elif method=='DELETE':data=cloud[:];cloud.clear()
+                    else:data=cloud
+                else:raise AssertionError(path)
+                route.fulfill(json=data,headers=headers)
+            page.route(provider+'/**',mock)
+            page.goto('http://127.0.0.1:8766',wait_until='networkidle')
+            page.get_by_role('button',name='Application Planner',exact=True).click()
+            page.locator('#tasks input').first.check()
+            page.locator('#accountNav').click()
+            expect(page.locator('#accountGuest')).to_be_visible()
+            def login():
+                page.locator('#accountEmail').fill('pilot@example.invalid')
+                page.locator('#accountSend').click()
+                expect(page.locator('#accountVerifyBox')).to_be_visible()
+                page.locator('#accountCode').fill('123456')
+                page.locator('#accountVerify').click()
+                expect(page.locator('#accountMember')).to_be_visible()
+            login()
+            page.get_by_role('button',name='Application Planner',exact=True).click()
+            expect(page.locator('#tasks input').first).not_to_be_checked()
+            page.locator('#tasks input').nth(1).check()
+            page.locator('#accountNav').click()
+            expect(page.locator('#accountSync')).to_contain_text('Unsaved changes')
+            page.locator('#accountSave').click()
+            expect(page.locator('#accountStatus')).to_have_text('Cloud copy saved.')
+            assert '1' in cloud[0]['payload']['records']['task']
+            assert '0' not in cloud[0]['payload']['records']['task']
+            page.locator('#accountLogout').click()
+            expect(page.locator('#accountGuest')).to_be_visible()
+            page.get_by_role('button',name='Application Planner',exact=True).click()
+            expect(page.locator('#tasks input').first).to_be_checked()
+            expect(page.locator('#tasks input').nth(1)).not_to_be_checked()
+            page.locator('#accountNav').click()
+            login()
+            page.get_by_role('button',name='Application Planner',exact=True).click()
+            expect(page.locator('#tasks input').nth(1)).to_be_checked()
+            expect(page.locator('#tasks input').first).not_to_be_checked()
+            page.locator('#accountNav').click()
+            page.once('dialog',lambda d:d.accept())
+            page.locator('#accountDelete').click()
+            expect(page.locator('#accountStatus')).to_contain_text('Cloud workspace deleted')
+            assert not cloud
+            page.locator('#accountLogout').click()
+            expect(page.locator('#accountGuest')).to_be_visible()
+            assert not errors,errors
+            assert page.evaluate("!JSON.stringify(localStorage).includes('mock-access')")
+            browser.close()
+        print('Mock account browser test passed: OTP interface, isolated guest/account, cloud save/reload/delete and logout.')
+    finally:
+        server.terminate();server.wait(timeout=10)
+if __name__=='__main__':main()
