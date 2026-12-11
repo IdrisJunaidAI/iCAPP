@@ -57,7 +57,11 @@ def check():
         ids=[s["id"] for s in plan["steps"]]
         assert ids[:2] == ["programs","colleges"] and "transfer" in ids and ids[-2:] == ["workspace","companion"]
         with urlopen(BASE + "/", timeout=30) as response:
-            assert response.status == 200 and b'id="Integrated Journey"' in response.read()
+            html=response.read().decode("utf-8")
+            assert response.status == 200 and 'id="Integrated Journey"' in html
+            assert 'id="siteFooter"' in html and 'All rights reserved.' in html
+            assert 'mailto:W218521261@student.hccs.edu' in html
+            assert 'https://www.linkedin.com/in/idris-junaid-045b1b1bb/' in html
     print(f"Production read-only checks passed for iCAPP {EXPECTED}")
 
 if __name__ == "__main__":
