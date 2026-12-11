@@ -90,7 +90,7 @@ def main():
             page.get_by_role('button',name='Application Planner',exact=True).click()
             expect(page.locator('#tasks input').first).to_be_checked()
             page.get_by_role('button',name='Quality and Governance',exact=True).click()
-            expect(page.locator('#qualityStatus')).to_contain_text('2.2.0')
+            expect(page.locator('#qualityStatus')).to_contain_text('2.3.0')
             expect(page.locator('#qualityChecks')).to_contain_text('ML-01 · PASS')
             expect(page.locator('#workspaceEvents')).to_contain_text('accepted')
             expect(page.locator('#workspaceEvents')).to_contain_text('rejected')
@@ -156,6 +156,10 @@ def main():
             page.get_by_role('button',name='Dashboard',exact=True).click()
             expect(page.locator('#menuToggle')).to_have_attribute('aria-expanded','false')
             assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth'), 'Mobile horizontal overflow'
+            page.set_viewport_size({'width':1280,'height':800})
+            page.locator('#accountNav').click()
+            expect(page.locator('#accountStatus')).to_contain_text('not enabled')
+            expect(page.locator('#accountGuest')).to_be_hidden()
             assert not errors, errors
             browser.close()
         print('Browser smoke passed: national search, real ML, source review, acceptance/rejection, clearing, affordability.')
