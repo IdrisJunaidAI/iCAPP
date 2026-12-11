@@ -22,7 +22,7 @@ def check():
     assert get("/api/nursing/search?route=adn&state=TX&exit_status=no_exam")["total"] == 0
     assert get("/api/national/status")["ready"]
     assert get("/api/careers/status")["ready"]
-    if EXPECTED in ("2.7.0", "2.8.0"):
+    if EXPECTED in ("2.7.0", "2.8.0", "2.9.0"):
         d = get("/api/scholarships/search")
         assert d["total"] == 6
         rows = {r["id"]: r for r in d["results"]}
