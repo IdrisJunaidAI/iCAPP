@@ -10,7 +10,7 @@ lines = (ROOT / 'data.js').read_text().splitlines()
 DATA = json.loads(lines[0].removeprefix('const DATA=').removesuffix(';'))
 MODEL = json.loads(lines[1].removeprefix('const MODEL=').removesuffix(';'))
 INSTITUTIONS = json.loads((ROOT / 'institutions.json').read_text())
-app = FastAPI(title='iCAPP | Intelligent College Application', version='2.9.0')
+app = FastAPI(title='iCAPP | Intelligent College Application', version='3.0.0')
 
 class Profile(BaseModel):
     model_config = ConfigDict(extra='forbid', allow_inf_nan=False)
@@ -480,3 +480,32 @@ app.include_router(transfer_router)
 
 from application_companion import router as companion_router
 app.include_router(companion_router)
+
+
+from integrated_journey import router as integrated_router, module_summary
+from scholarship_intelligence import scholarship_status
+from transfer_intelligence import status as transfer_status
+from application_companion import status as companion_status
+app.include_router(integrated_router)
+
+@app.get('/api/integrated/status', tags=['Integrated MVP'])
+def integrated_status():
+    n=national_status()
+    p=program_status()
+    f=outcome_status()
+    c=career_status()
+    nurse=nursing_routes()
+    sc=scholarship_status()
+    tr=transfer_status()
+    cp=companion_status()
+    return {'version':app.version, **module_summary([
+        ('colleges','College discovery',n['ready'],n['count'],'institutions'),
+        ('programs','Academic programs',p['ready'] and n['ready'],p['records'],'historical award records'),
+        ('ml','Institutional machine learning',REAL_MODEL is not None,None,'descriptive model'),
+        ('outcomes','Financial outcomes',f['ready'] and n['ready'],f['institution_count'],'institutions'),
+        ('careers','Career pathways',c['ready'],c['occupation_count'],'occupations'),
+        ('nursing','Nursing navigator',nurse['ready'],len(nurse['routes']),'routes'),
+        ('scholarships','Scholarship intelligence',sc['ready'],sc['count'],'funding records'),
+        ('transfer','Transfer intelligence',tr['ready'],tr['count'],'pathway listings'),
+        ('companion','Application companion',cp['ready'],len(cp['routes']),'applicant routes'),
+    ])}
