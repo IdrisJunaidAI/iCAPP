@@ -81,8 +81,7 @@ class GovernanceTests(unittest.TestCase):
             self.assertEqual(len(vals),d['coverage'][k])
             self.assertGreater(len(vals),1000)
             self.assertTrue(all(0<=v<=100 if f['unit']=='percent' else v>=0 for v in vals))
-            self.assertRegex(d['sources'][f['source']]['sha256'],r'^[0-9a-f]{64}
-)
+            self.assertRegex(d['sources'][f['source']]['sha256'],r'^[0-9a-f]{64}\\Z')
     def test_outcome_search_and_compare(self):
         c=TestClient(app)
         d=c.get('/api/outcomes/search',params={'q':'225423','state':'TX'}).json()
