@@ -1,0 +1,27 @@
+# Limitations and corrective action register
+
+Reviewed 2026-12-10. This is an academic research prototype and invitation-only pilot. Software validation is not independent security certification, accreditation, admission or licensure approval.
+
+| ID | Limitation | Implemented control | Remaining acceptance gate |
+| --- | --- | --- | --- |
+| DATA-01 | College Scorecard bulk archive requests returned HTTP 403; institution-specific debt and earnings absent | No fabricated data; official source link and local archive importer | Obtain official institution ZIP, verify release and cohort definitions, check suppressed values, integrate only after independent data review |
+| DATA-02 | Newer IPEDS financial and graduation archive requests failed | Explicit 2022-23 and 2023 reporting periods; missing values retained | Obtain updated official archives; validate definitions, Cost survey changes and coverage |
+| DATA-03 | BLS bulk workbook HTTP 403; 13 selected occupations | Published BLS table and official NCES crosswalk, offline workbook ingestion option | Obtain BLS workbook, validate schema and occupation definitions, expand and retest |
+| NUR-01 | Historical awards do not establish current program availability, board approval, accreditation or eligibility | Separate exact CIP and credential filters, explicit unverified labels, regulator and accreditor links | Verify exact current program, campus and cohort against regulators and accreditation directories |
+| NUR-02 | Entry, bridge and graduate nursing routes differ by institution and practice jurisdiction | Independent institution and practice state filters, Texas-specific sources, national board directory | Expand verified state-specific coverage and check current route/clinical requirements |
+| NUR-03 | Current program-level NCLEX pass rates not imported | Official Texas BON resource links; no inferred rates | Join current official program and cohort identifiers with valid denominators |
+| NUR-04 | No nationwide structured school exit exam policy dataset; some policies are campus/track/cohort-specific | Curated official source records keyed by UNITID, CIP and award level with explicit scope, review date and status; unknown never becomes no exam | Verify additional official current handbooks and scope; confirm thresholds, retakes, remediation, graduation and NCLEX clearance with schools; record conflicts and re-review before publishing |
+| ML-01 | K Means is descriptive, not a predictor of admission, graduation or salary | Model card, source fingerprints, separate real and synthetic datasets | External validity, usability and drift evaluation |
+| AUTH-01 | Invitation-only sign-in pilot; public signup disabled | Owner-scoped workspace RLS, memory-only sessions, explicit cloud save; guest mode preserved | Independent security review and expanded live account acceptance; test recovery and all record types; policy and abuse controls before public launch |
+| OPS-01 | Free-tier service availability and external data access limitations | No added paid services; reproducible data snapshots and CI | Review hosting uptime, cold starts, quotas, monitoring and budget before wider release |
+
+## Offline recovery procedure
+
+Use only authentic publisher files downloaded through permitted access. Do not bypass access controls. Keep source files and publisher release metadata for audit. On a separate branch, install openpyxl and run:
+
+```sh
+python import_careers.py --bls-workbook /path/to/occupation.xlsx
+python import_scorecard_outcomes.py --institution-archive /path/to/institution.zip --release YYYY-MM-DD
+```
+
+These commands prepare artifacts for review; they do not establish authenticity of operator-supplied files or automatically make institution-level debt and earnings available in the UI. Validate archive identity, field definitions, hashes, coverage and existing regression expectations before promotion. No user data are included.
