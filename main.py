@@ -358,8 +358,9 @@ import re
 def account_config():
     url=os.getenv('ICAPP_SUPABASE_URL','').rstrip('/')
     key=os.getenv('ICAPP_SUPABASE_PUBLISHABLE_KEY','')
-    enabled=os.getenv('ICAPP_AUTH_PILOT')=='1' and url=='https://oxgcgfhxpdkqxmvhayeq.supabase.co' and bool(re.fullmatch(r'sb_publishable_[A-Za-z0-9_-]+',key))
-    return JSONResponse({'enabled':enabled,**({'url':url,'key':key} if enabled else {}),'mode':'email_otp_pilot' if enabled else 'guest_only'},headers={'Cache-Control':'no-store'})
+    mode=os.getenv('ICAPP_AUTH_MODE','email_password_pilot')
+    enabled=mode in ('email_password_pilot','email_otp_pilot') and os.getenv('ICAPP_AUTH_PILOT')=='1' and url=='https://oxgcgfhxpdkqxmvhayeq.supabase.co' and bool(re.fullmatch(r'sb_publishable_[A-Za-z0-9_-]+',key))
+    return JSONResponse({'enabled':enabled,**({'url':url,'key':key} if enabled else {}),'mode':mode if enabled else 'guest_only'},headers={'Cache-Control':'no-store'})
 
 @app.get('/account.js',include_in_schema=False)
 def account_script():
