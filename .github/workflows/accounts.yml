@@ -2,7 +2,7 @@ name: Validate application and accounts
 on:
   workflow_dispatch:
   push:
-    branches: ['release/2.3-auth', 'release/2.4-outcomes', 'release/2.5-careers', 'release/2.6-nursing', main]
+    branches: ['release/2.3-auth', 'release/2.4-outcomes', 'release/2.5-careers', 'release/2.6-nursing', 'release/2.7-scholarships', main]
 permissions:
   contents: read
 jobs:
@@ -34,3 +34,8 @@ jobs:
       - run: python -m playwright install --with-deps chromium
       - run: python browser_smoke.py
       - run: python account_browser.py
+      - name: Qualify public production release
+        env:
+          ICAPP_EXPECTED_VERSION: ${{ github.ref == 'refs/heads/main' && '2.7.0' || '2.6.0' }}
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/release/2.7-scholarships'
+        run: python production_smoke.py
