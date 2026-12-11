@@ -4,11 +4,13 @@ ITAI 2372 | Artificial Intelligence Applications | Houston Community College | F
 
 iCAPP (Intelligent College Application) is an intelligent college application and student decision support platform designed to simplify the process of identifying educational opportunities and preparing college applications. This independent academic release includes nationwide IPEDS discovery, real institutional ML, a synthetic teaching demonstration and a curated Texas affordability directory. It is not a live admissions service.
 
-**Release 2.6.0 | Intelligence for Your Academic Future**
+**Release candidate 2.7.0 | Intelligence for Your Academic Future**
+
+[Code of conduct](CODE_OF_CONDUCT.md) · [Contributing](CONTRIBUTING.md) · [License notice](LICENSE) · [Security](SECURITY.md) · [Quality limitations](LIMITATIONS.md)
 
 [![Validated release 2.6: 62 tests passed](https://img.shields.io/badge/Validated%20release-62%20tests%20passed-brightgreen)](https://github.com/IdrisJunaidAI/iCAPP/actions/runs/48687905407) [![Application and account validation](https://github.com/IdrisJunaidAI/iCAPP/actions/workflows/accounts.yml/badge.svg?branch=main)](https://github.com/IdrisJunaidAI/iCAPP/actions/workflows/accounts.yml)
 
-**Current release 2.6 validation evidence:** 62 Python tests, JavaScript workspace/account tests, and both browser suites passed, including nursing exit exam evidence filtering and guest/account isolation. [Exact validation run](https://github.com/IdrisJunaidAI/iCAPP/actions/runs/48687905407). Subsequent documentation-only badge update does not alter tested code.
+**Previous production release 2.6 validation evidence:** 62 Python tests, JavaScript workspace/account tests, and both browser suites passed, including nursing exit exam evidence filtering and guest/account isolation. [Exact validation run](https://github.com/IdrisJunaidAI/iCAPP/actions/runs/48687905407). Subsequent documentation-only badge update does not alter tested code.
 
 **Previous release 2.5 validation evidence:** 58 Python tests, JavaScript account and workspace tests, and both browser suites passed on the exact application code. [Career release validation](https://github.com/IdrisJunaidAI/iCAPP/actions/runs/48685921864). The subsequent merge reconciles only documentation.
 
@@ -85,7 +87,7 @@ flowchart TD
     TRAIN[Offline training and held out evaluation] --> ML
 ```
 
-Render serves both the browser and API from one Python service. Student profiles are processed in memory and not stored server side. The browser shortlist and checklist are session state only. The app contains no authentication, database, or live institutional retrieval; avoid entering identifiable student information.
+Render serves both the browser and API from one Python service. Student profiles are processed in memory and not stored server side. The browser shortlist and checklist are session state only. This description applies to the original synthetic demonstration only. Later releases include a private account pilot, optional cloud workspace persistence, and separate public institutional snapshots. Avoid entering sensitive student information.
 
 ## Data, Model, Metric, Human
 
@@ -135,7 +137,7 @@ Federal institutional sources: https://collegescorecard.ed.gov/ and https://nces
 
 ## Release limitations
 
-Academic demonstration with production-style HTTP serving, not a production-validated student advising product. Fictional data deliberately contains clusters; real world generalization is untested. Ranking weights are design assumptions, not learned preferences. No actual admissions, financial aid, transfer credit or scholarship decisions. No real student data, authentication, durable storage, LLM or external retrieval. Public deployment must be verified separately.
+Academic demonstration with production-style HTTP serving, not a production-validated student advising product. Fictional data deliberately contains clusters; real world generalization is untested. Ranking weights are design assumptions, not learned preferences. No actual admissions, financial aid, transfer credit or scholarship decisions. The original synthetic demonstration had no authentication, durable storage, LLM or external retrieval. See later release sections for the invitation-only account and optional grounded advisor features. Public deployment must be verified separately.
 
 ## Version 1.3: Real College Discovery
 
@@ -334,9 +336,9 @@ Program-specific evidence distinguishes a passing examination required for gradu
 
 See [limitations and corrective action register](LIMITATIONS.md), [source-specific policy records](nursing_exam_policies.py), and official school links in the application. Existing data, machine learning model, private authentication and financial outcomes are unchanged. No new infrastructure costs.
 
-## Version 2.7 staging: Scholarship Intelligence
+## Version 2.7: Scholarship Intelligence
 
-A curated, sponsor-sourced funding discovery pilot with six records covering individual awards, directories, grants and a research resource. Search by keyword, geography, education pathway, funding type and documented cycle status. Closed cycles remain closed, missing dates remain unverified, and the HCC Foundation 2026–27 published window is classified only within the stated dates (June 15 to December 15, 2026). A published window is not live portal availability. Published maximum award amounts are not promised funding and are not subtracted from net price. No personal eligibility assessment, data storage, application submission or new infrastructure. Sponsor and application links are provided for human verification. Source review: December 10, 2026. API: GET /api/scholarships/status and GET /api/scholarships/search. Six Python tests and browser checks added; release evidence pending. Production remains Version 2.6 until regression and release gates pass.
+A curated, sponsor-sourced funding discovery pilot with six records covering individual awards, directories, grants and a research resource. Search by keyword, geography, education pathway, funding type and documented cycle status. Closed cycles remain closed, missing dates remain unverified, and the HCC Foundation 2026–27 published window is classified only within the stated dates (June 15 to December 15, 2026). A published window is not live portal availability. Published maximum award amounts are not promised funding and are not subtracted from net price. No personal eligibility assessment, data storage, application submission or new infrastructure. Sponsor and application links are provided for human verification. Source review: December 10, 2026. API: GET /api/scholarships/status and GET /api/scholarships/search. Six additional Python tests, browser checks and a public read-only production qualification are required for release. See the Actions workflow and pull request #5 for the exact release evidence; production version is confirmed from the service and not inferred from this README.
 
 ## Developer and skills demonstrated
 
