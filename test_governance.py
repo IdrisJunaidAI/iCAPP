@@ -5,7 +5,7 @@ from governance import quality_snapshot
 class GovernanceTests(unittest.TestCase):
     def test_release_quality(self):
         d=TestClient(app).get('/api/governance/quality').json()
-        self.assertEqual(d['application_version'],'2.5.0')
+        self.assertEqual(d['application_version'],'2.6.0')
         self.assertEqual(d['catalog_count'],len(CATALOG['institutions']))
         self.assertEqual(d['model_eligible'],REAL_MODEL['complete_count'])
         self.assertEqual(d['missing_tuition'],sum(x['tuition_in'] is None or x['tuition_out'] is None for x in CATALOG['institutions']))
@@ -131,4 +131,59 @@ class GovernanceTests(unittest.TestCase):
         self.assertEqual(c.get('/api/careers/search',params={'q':'impossibleoccupationzzzzz'}).json()['total'],0)
         self.assertEqual(c.get('/api/careers/search',params={'page':0}).status_code,422)
         self.assertEqual(c.get('/api/careers/search',params={'page':10000}).json()['results'],[])
+    def test_nursing_route_boundaries(self):
+        c=TestClient(app)
+        routes=c.get('/api/nursing/routes').json()
+        self.assertTrue(routes['ready'])
+        self.assertEqual(len(routes['routes']),6)
+        p=c.get('/api/nursing/search',params={'route':'adn','state':'TX'}).json()
+        self.assertEqual(p['institution_count'],58)
+        self.assertEqual(p['reported_awards'],6419)
+        self.assertTrue(all(r['cip']=='513801' and r['credential']=='3' and r['state']=='TX' for r in p['results']))
+        self.assertTrue(all(r['approval_status']=='unverified' and r['accreditation_status']=='unverified' and r['eligibility_status']=='not_assessed' for r in p['results']))
+        for route,code in [('bsn','5'),('practical',None),('assistant',None)]:
+            d=c.get('/api/nursing/search',params={'route':route}).json()
+            self.assertGreater(d['total'],0)
+            if code:self.assertTrue(all(r['credential']==code for r in d['results']))
+        b=c.get('/api/nursing/search',params={'route':'bridge','state':'TX'}).json()
+        self.assertTrue(all(r['bridge_status']=='not_identified' for r in b['results']))
+        self.assertEqual(c.get('/api/nursing/search',params={'route':'bad'}).status_code,422)
+        self.assertEqual(c.get('/api/nursing/search',params={'route':'adn','state':'XX'}).status_code,422)
+    def test_nursing_regulatory_scope(self):
+        c=TestClient(app)
+        tx=c.get('/api/nursing/resources',params={'state':'TX'}).json()
+        other=c.get('/api/nursing/resources',params={'state':'CA'}).json()
+        self.assertTrue(tx['state_specific'])
+        self.assertFalse(other['state_specific'])
+        self.assertTrue(any('bon.texas.gov' in r['url'] for r in tx['resources']))
+        self.assertFalse(any('bon.texas.gov' in r['url'] for r in other['resources']))
+        self.assertEqual(len(tx['checklist']),5)
+        self.assertEqual(c.get('/api/nursing/resources',params={'state':'XX'}).status_code,422)
+    def test_nursing_pagination_and_query(self):
+        c=TestClient(app)
+        d=c.get('/api/nursing/search',params={'route':'adn','state':'TX','q':'225423'}).json()
+        self.assertTrue(all(r['id']=='225423' for r in d['results']))
+        self.assertEqual(c.get('/api/nursing/search',params={'route':'adn','page':10000}).json()['results'],[])
+        self.assertEqual(c.get('/api/nursing/search',params={'route':'adn','page':0}).status_code,422)
+    def test_nursing_exit_exam_evidence(self):
+        c=TestClient(app)
+        from nursing_exam_policies import POLICIES
+        from main import PROGRAM_INDEX
+        for uid,cip,credential in POLICIES:
+            self.assertTrue(any(r[0]==uid and r[1]==credential for r in PROGRAM_INDEX['groups'][cip]))
+        def lookup(route,uid):
+            d=c.get('/api/nursing/search',params={'route':route,'q':uid}).json()
+            self.assertTrue(d['results'])
+            return d['results'][0]['exit_exam']
+        self.assertEqual(lookup('adn','222992')['status'],'required_threshold_unknown')
+        self.assertEqual(lookup('practical','228608')['status'],'course_graded')
+        self.assertEqual(lookup('bsn','134079')['status'],'pass_required')
+        self.assertEqual(lookup('adn','483814')['status'],'no_pass_gate')
+        self.assertEqual(lookup('adn','225423')['status'],'unverified')
+        self.assertEqual(lookup('bsn','222992')['status'],'unverified')
+        p=c.get('/api/nursing/search',params={'route':'adn','exit_status':'no_pass_gate'}).json()
+        self.assertTrue(p['results'])
+        self.assertTrue(all(r['exit_exam']['status']=='no_pass_gate' and r['exit_exam']['source'] for r in p['results']))
+        self.assertEqual(c.get('/api/nursing/search',params={'route':'adn','exit_status':'no_exam'}).json()['total'],0)
+        self.assertEqual(c.get('/api/nursing/search',params={'route':'adn','exit_status':'invalid'}).status_code,422)
 if __name__=='__main__':unittest.main()

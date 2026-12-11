@@ -1,7 +1,7 @@
 """Build an offline career snapshot from BLS Table 1.2 and NCES CIP/SOC crosswalk.
 Keep source modes distinct. If federal bulk retrieval fails, retain selected verified BLS facts.
 """
-import json, math, re, os, tempfile, urllib.request, hashlib
+import argparse, json, math, re, os, tempfile, urllib.request, hashlib
 from pathlib import Path
 from openpyxl import load_workbook
 from program_intelligence import ROOT, cip6
@@ -58,23 +58,36 @@ def parse_crosswalk(path):
         raise ValueError('CIP/SOC crosswalk schema or coverage not validated')
     finally:book.close()
 def main():
+    parser=argparse.ArgumentParser(description='Build career evidence; supply an official local workbook if federal network access is restricted.')
+    parser.add_argument('--bls-workbook',type=Path)
+    parser.add_argument('--crosswalk-workbook',type=Path)
+    args=parser.parse_args()
     seed=json.loads((ROOT/'career_seed.json').read_text())
     data={r['soc']:dict(r) for r in seed['records']}
     sources={'bls':{'url':seed['source'],'mode':'selected published BLS rows, manually transcribed'},'crosswalk':{'url':NCES,'mode':'editorial exploration links; official bulk mapping unavailable'}}
     with tempfile.TemporaryDirectory() as d:
         p=Path(d)/'bls.xlsx';q=Path(d)/'crosswalk.xlsx'
         try:
-            h=fetch(BLS,p);data=parse_bls(p)
-            sources['bls']={'url':BLS,'sha256':h,'mode':'official 2025-35 bulk workbook'}
+            if args.bls_workbook:
+                p=args.bls_workbook;h=hashlib.sha256(p.read_bytes()).hexdigest()
+            else:h=fetch(BLS,p)
+            data=parse_bls(p)
+            sources['bls']={'url':BLS,'sha256':h,'mode':'operator-supplied BLS 2025-35 workbook, schema validated' if args.bls_workbook else 'official 2025-35 bulk workbook'}
             for r in seed['records']:
                 if r['soc'] in data:data[r['soc']]['aliases']=r['aliases']
-        except Exception as e:print('BLS workbook unavailable:',type(e).__name__,str(e),flush=True)
+        except Exception as e:
+            if args.bls_workbook:raise
+            print('BLS workbook unavailable:',type(e).__name__,str(e),flush=True)
         try:
-            h=fetch(NCES,q);mapping=parse_crosswalk(q)
+            if args.crosswalk_workbook:
+                q=args.crosswalk_workbook;h=hashlib.sha256(q.read_bytes()).hexdigest()
+            else:h=fetch(NCES,q)
+            mapping=parse_crosswalk(q)
             for soc,r in data.items():
                 r['cips']=sorted(mapping.get(soc,set()));r['mapping']='NCES 2020 CIP / 2018 SOC crosswalk' if r['cips'] else 'none'
-            sources['crosswalk']={'url':NCES,'sha256':h,'mode':'official 2020 CIP / 2018 SOC crosswalk'}
+            sources['crosswalk']={'url':NCES,'sha256':h,'mode':'operator-supplied CIP/SOC crosswalk, schema validated' if args.crosswalk_workbook else 'official 2020 CIP / 2018 SOC crosswalk'}
         except Exception as e:
+            if args.crosswalk_workbook:raise
             print('Crosswalk workbook unavailable:',type(e).__name__,str(e),flush=True)
             for r in seed['records']:
                 if r['soc'] in data:data[r['soc']].update(cips=r['cips'],mapping='editorial exploration')
