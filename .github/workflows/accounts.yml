@@ -1,0 +1,36 @@
+name: Validate account pilot
+on:
+  workflow_dispatch:
+  push:
+    branches: ['release/2.3-auth']
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      ICAPP_DISABLE_AUTO_IMPORT: '1'
+      ICAPP_AUTH_PILOT: '0'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt -r requirements-test.txt playwright==1.51.0
+      - run: python -m unittest -v test_governance test_grounded_advisor test_programs test_app test_real_ml test_scorecard
+      - run: node test_workspace.js && node test_account.js
+      - name: Validate browser scripts
+        run: |
+          python - <<'PY'
+          import re
+          from pathlib import Path
+          scripts=re.findall(r'<script>(.*?)</script>',Path('index.html').read_text(),re.S)
+          assert len(scripts)==1
+          Path('/tmp/icapp-inline.js').write_text(scripts[0])
+          PY
+          node --check /tmp/icapp-inline.js
+          node --check account.js
+      - run: python -m playwright install --with-deps chromium
+      - run: python browser_smoke.py
+      - run: python account_browser.py
