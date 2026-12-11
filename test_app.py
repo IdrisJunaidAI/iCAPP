@@ -51,5 +51,41 @@ class ApplicationTests(unittest.TestCase):
         rows = self.client.post('/api/compare-costs', json={'budget':10000,'residency':'out_of_district'}).json()['results']
         self.assertEqual(rows[0]['minimum'], 5421)
         self.assertEqual(self.client.post('/api/compare-costs', json={'budget':-1,'residency':'resident'}).status_code,422)
+
+class ScholarshipTests(unittest.TestCase):
+    def setUp(self):
+        self.client = TestClient(app)
+
+    def test_catalog_and_provenance(self):
+        data = self.client.get('/api/scholarships/search').json()
+        self.assertEqual(data['total'], 6)
+        self.assertEqual(len({r['id'] for r in data['results']}), 6)
+        self.assertTrue(all(r['source'].startswith('https://') and r['reviewed']=='2026-12-10' for r in data['results']))
+        self.assertNotIn('open', {r['status'] for r in data['results']})
+
+    def test_closed_cycle_and_unknown(self):
+        rows = self.client.get('/api/scholarships/search', params={'status':'closed'}).json()['results']
+        self.assertEqual({r['id'] for r in rows}, {'cooke-transfer','nurse-corps'})
+        cooke = next(r for r in rows if r['id']=='cooke-transfer')
+        self.assertEqual(cooke['closes'], '2026-12-09')
+        self.assertEqual(cooke['maximum'], 55000)
+        rows = self.client.get('/api/scholarships/search', params={'q':'HCC Foundation'}).json()['results']
+        self.assertEqual(rows[0]['status'], 'unverified')
+        self.assertIsNone(rows[0]['closes'])
+
+    def test_scope_and_pathway(self):
+        rows = self.client.get('/api/scholarships/search', params={'scope':'US','pathway':'transfer'}).json()['results']
+        self.assertEqual({r['id'] for r in rows}, {'cooke-transfer','ptk-transfer','fsa-guide'})
+        rows = self.client.get('/api/scholarships/search', params={'kind':'grant'}).json()['results']
+        self.assertEqual([r['id'] for r in rows], ['teog'])
+
+    def test_no_results_and_invalid_input(self):
+        self.assertEqual(self.client.get('/api/scholarships/search',params={'q':'zzzz'}).json()['total'],0)
+        self.assertEqual(self.client.get('/api/scholarships/search',params={'status':'open'}).status_code,422)
+        self.assertEqual(self.client.get('/api/scholarships/search',params={'q':'x'*121}).status_code,422)
+
+    def test_scholarship_interface_present(self):
+        self.assertIn('id="Scholarship Intelligence"', self.client.get('/').text)
+
 if __name__ == '__main__':
     unittest.main()
