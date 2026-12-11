@@ -176,5 +176,54 @@ class CompanionTests(unittest.TestCase):
         self.assertEqual(len(self.client.get('/api/companion/resources').json()['results']),6)
         self.assertIn('id="Application Companion"',self.client.get('/').text)
 
+
+class IntegratedMVPTests(unittest.TestCase):
+    def setUp(self):
+        self.client=TestClient(app)
+    def test_integrated_version_and_interface(self):
+        self.assertEqual(self.client.get('/openapi.json').json()['info']['version'],'3.0.0')
+        self.assertIn('id="Integrated Journey"',self.client.get('/').text)
+    def test_integrated_route_order(self):
+        for route in ('first_year','transfer','health_sciences','returning'):
+            d=self.client.get('/api/integrated/journey',params={'route':route}).json()
+            ids=[s['id'] for s in d['steps']]
+            self.assertEqual(ids[:2],['programs','colleges'])
+            self.assertEqual(ids[-2:],['workspace','companion'])
+            self.assertEqual(len(ids),len(set(ids)))
+            self.assertEqual('transfer' in ids,route=='transfer')
+            self.assertEqual('nursing' in ids,route=='health_sciences')
+    def test_integrated_reject_invalid_route(self):
+        self.assertEqual(self.client.get('/api/integrated/journey',params={'route':'unknown'}).status_code,422)
+    def test_integrated_route_pages_exist(self):
+        html=self.client.get('/').text
+        for route in ('first_year','transfer','health_sciences','returning'):
+            for step in self.client.get('/api/integrated/journey',params={'route':route}).json()['steps']:
+                self.assertIn('id="'+step['page']+'"',html)
+    def test_integrated_module_counts(self):
+        d=self.client.get('/api/integrated/status').json()
+        self.assertEqual(d['version'],'3.0.0')
+        self.assertEqual(d['total'],9)
+        self.assertEqual(d['ready_count'],sum(m['ready'] for m in d['modules']))
+        rows={m['id']:m for m in d['modules']}
+        self.assertEqual(rows['colleges']['count'],self.client.get('/api/national/status').json()['count'])
+        self.assertEqual(rows['programs']['count'],self.client.get('/api/programs/status').json()['records'])
+        self.assertEqual(rows['scholarships']['count'],6)
+        self.assertEqual(rows['transfer']['count'],16)
+        self.assertEqual(rows['companion']['count'],4)
+        self.assertIsNone(rows['ml']['count'])
+    def test_integrated_degraded_catalog(self):
+        from unittest.mock import patch
+        with patch('main.CATALOG',None), patch('main.ensure_national_import'):
+            d=self.client.get('/api/integrated/status').json()
+            rows={m['id']:m for m in d['modules']}
+            self.assertFalse(d['ready'])
+            for key in ('colleges','programs','nursing','outcomes','ml'):
+                self.assertFalse(rows[key]['ready'])
+            self.assertTrue(rows['companion']['ready'])
+    def test_integrated_summary_no_private_data(self):
+        d=self.client.get('/api/integrated/status').json()
+        self.assertEqual(set(d),{'version','ready','modules','ready_count','total','warning'})
+        self.assertTrue(all(set(r)=={'id','label','ready','count','unit'} for r in d['modules']))
+
 if __name__ == '__main__':
     unittest.main()
