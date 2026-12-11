@@ -1,8 +1,8 @@
-name: Validate account pilot
+name: Validate application and accounts
 on:
   workflow_dispatch:
   push:
-    branches: ['release/2.3-auth']
+    branches: ['release/2.3-auth', 'release/2.4-outcomes', main]
 permissions:
   contents: read
 jobs:
