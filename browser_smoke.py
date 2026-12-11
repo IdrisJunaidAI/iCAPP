@@ -219,7 +219,7 @@ def main():
             expect(page.locator('#scholarshipResults').get_by_role('link',name='Official sponsor evidence')).to_be_visible()
             page.locator('#scholarshipPathway').select_option('')
             page.locator('#scholarshipStatus').select_option('unverified')
-            page.locator('#scholarshipQuery').fill('HCC Foundation')
+            page.locator('#scholarshipQuery').fill('Phi Theta Kappa')
             page.get_by_role('button',name='Search funding resources').click()
             expect(page.locator('#scholarshipResults')).to_contain_text('Current availability unverified')
             page.set_viewport_size({'width':390,'height':844})
